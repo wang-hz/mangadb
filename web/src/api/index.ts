@@ -1,18 +1,25 @@
 import type { Manga, PageResult, Tag, TagType } from '../types'
-import { request } from './request'
+import { request, requestForUser } from './request'
 
 const BASE = '/api/mangadb'
 
+async function getCatalogPage<T>(url: string, favoriteOnly?: boolean, userUuid?: string): Promise<PageResult<T>> {
+  if (!favoriteOnly) return request(url)
+  if (!userUuid) throw new Error('Session changed')
+  return requestForUser(url, userUuid)
+}
+
 export const api = {
-  getMangas(params: { page: number; limit: number; search?: string; sortBy?: string; sortOrder?: string }) {
+  getMangas(params: { page: number; limit: number; search?: string; sortBy?: string; sortOrder?: string; favoriteOnly?: boolean }, userUuid?: string) {
     const q = new URLSearchParams({
       page: String(params.page),
       limit: String(params.limit),
       ...(params.search ? { search: params.search } : {}),
       ...(params.sortBy ? { sortBy: params.sortBy } : {}),
       ...(params.sortOrder ? { sortOrder: params.sortOrder } : {}),
+      ...(params.favoriteOnly ? { favoriteOnly: 'true' } : {}),
     })
-    return request<PageResult<Manga>>(`${BASE}/mangas?${q}`)
+    return getCatalogPage<Manga>(`${BASE}/mangas?${q}`, params.favoriteOnly, userUuid)
   },
 
   getManga(uuid: string) {
@@ -68,7 +75,7 @@ export const api = {
     return request<Tag>(`${BASE}/tags/${uuid}`)
   },
 
-  getTags(params: { page: number; limit: number; search?: string; sortBy?: string; sortOrder?: string; tagTypeName?: string }) {
+  getTags(params: { page: number; limit: number; search?: string; sortBy?: string; sortOrder?: string; tagTypeName?: string; favoriteOnly?: boolean }, userUuid?: string) {
     const q = new URLSearchParams({
       page: String(params.page),
       limit: String(params.limit),
@@ -76,8 +83,9 @@ export const api = {
       ...(params.sortBy ? { sortBy: params.sortBy } : {}),
       ...(params.sortOrder ? { sortOrder: params.sortOrder } : {}),
       ...(params.tagTypeName ? { tagTypeName: params.tagTypeName } : {}),
+      ...(params.favoriteOnly ? { favoriteOnly: 'true' } : {}),
     })
-    return request<PageResult<Tag>>(`${BASE}/tags?${q}`)
+    return getCatalogPage<Tag>(`${BASE}/tags?${q}`, params.favoriteOnly, userUuid)
   },
 
   createTag(name: string, type: string) {

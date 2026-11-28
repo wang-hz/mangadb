@@ -2,8 +2,8 @@
 
 Android, iOS and the web reader synchronize reading positions, paged/scroll mode,
 reading/completed state and recent-reading visibility for the same user on the
-same MangaDB server. Favorites, downloads, zoom, brightness and reader preferences
-remain device-local. OPDS clients do not participate in this protocol.
+same MangaDB server. Downloads, zoom, brightness and reader preferences remain
+device-local. OPDS clients do not participate in this protocol.
 
 ## Upgrade
 

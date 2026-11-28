@@ -6,6 +6,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { api } from '../api'
+import FavoriteButton from '../components/FavoriteButton'
 import MangaGrid from '../components/MangaGrid'
 import { usePageSize } from '../hooks/usePageSize'
 import { usePagedData } from '../hooks/usePagedData'
@@ -163,6 +164,7 @@ export default function TagMangaListPage() {
 
   const columns: TableColumnsType<Manga> = useMemo(() => [
     { title: t('manga.displayTitle'), dataIndex: 'displayTitle', ellipsis: true },
+    { key: 'favorite', width: 56, render: (_, record) => <FavoriteButton kind="manga" uuid={record.uuid} /> },
     ...(!isMobile ? [
       { title: t('manga.originalTitle'), dataIndex: 'originalTitle', ellipsis: true } as TableColumnsType<Manga>[number],
       { title: t('manga.publishDate'), dataIndex: 'publishDate', width: 110, render: (v: string | null) => v ? formatDate(v) : '-' } as TableColumnsType<Manga>[number],
@@ -186,8 +188,9 @@ export default function TagMangaListPage() {
   return (
     <Space direction="vertical" style={{ width: '100%' }} size="middle">
       <Space style={{ justifyContent: 'space-between', width: '100%' }}>
-        <Space>
+        <Space wrap>
           <Button icon={<ArrowLeftOutlined />} onClick={() => navigate(backTo, { replace: true })} />
+          {tag && tag.uuid === uuid && <FavoriteButton kind="tag" uuid={tag.uuid} showLabel />}
           {isAdmin && (
             <Popconfirm
               title={t('tagDetail.confirmDeleteTitle', { name: tag?.name ?? '' })}

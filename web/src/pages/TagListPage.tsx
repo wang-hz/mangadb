@@ -5,6 +5,9 @@ import { useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { api } from '../api'
+import FavoriteButton from '../components/FavoriteButton'
+import FavoriteFilterButton from '../components/FavoriteFilterButton'
+import { useFavoriteFilter } from '../hooks/useFavoriteFilter'
 import { usePageSize } from '../hooks/usePageSize'
 import { usePagedData } from '../hooks/usePagedData'
 import type { Tag as TagData, TagType } from '../types'
@@ -39,13 +42,15 @@ export default function TagListPage() {
   const [createModalOpen, setCreateModalOpen] = useState(false)
   const [creating, setCreating] = useState(false)
   const [createForm] = Form.useForm()
+  const { favoriteOnly, favoriteScope, toggleFavoriteOnly, clampFavoritePage, userUuid } = useFavoriteFilter('tag', page, pageSize, searchParams, setSearchParams)
 
   useEffect(() => { setSearchInput(search) }, [search])
 
   const { items: data, total, loading } = usePagedData(
-    () => api.getTags({ page, limit: pageSize, search: search || undefined, sortBy, sortOrder, tagTypeName: tagTypeFilter }),
-    [page, pageSize, search, sort, tagTypeFilter, refreshKey],
+    () => api.getTags({ page, limit: pageSize, search: search || undefined, sortBy, sortOrder, tagTypeName: tagTypeFilter, favoriteOnly }, userUuid),
+    [page, pageSize, search, sort, tagTypeFilter, refreshKey, favoriteOnly, favoriteScope, userUuid],
     t('tag.loadError'),
+    { dataScope: favoriteScope, onLoaded: clampFavoritePage },
   )
 
   useEffect(() => {
@@ -90,6 +95,7 @@ export default function TagListPage() {
         </Link>
       ),
     },
+    { key: 'favorite', width: 56, render: (_, record) => <FavoriteButton kind="tag" uuid={record.uuid} /> },
     { title: t('tag.type'), render: (_, record) => <Tag color="geekblue">{record.tagType.name}</Tag>, width: 160 },
     { title: t('common.createAt'), dataIndex: 'createAt', width: 180, render: (v: string) => formatDateTime(v) },
     { title: t('common.updateAt'), dataIndex: 'updateAt', width: 180, render: (v: string) => formatDateTime(v) },
@@ -139,6 +145,7 @@ export default function TagListPage() {
             options={sortOptions}
             style={{ width: isMobile ? 'calc(50% - 4px)' : 180 }}
           />
+          <FavoriteFilterButton active={favoriteOnly} onToggle={toggleFavoriteOnly} />
         </div>
         {isAdmin && (
           <Button type="primary" icon={<PlusOutlined />} onClick={() => setCreateModalOpen(true)}>

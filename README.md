@@ -8,6 +8,7 @@ A self-hosted manga library server with a web UI and OPDS feed support.
 
 - Browse and manage your manga collection through a web interface
 - Reading progress, completion and recent reading synchronize across web, Android and iOS, with offline saves and automatic reconnect merging
+- Manga and tag favorites synchronize across web, Android and iOS. The manga and tag lists can show only favorites.
 - Online reader with flip and scroll modes; set the cover from within the reader; touch swipe gestures on mobile
 - Tag-based organization with customizable tag types; inline tag editing on the detail page
 - Batch operations: set publish date or add a tag across all mangas in a tag
@@ -62,11 +63,15 @@ The server runs at `http://localhost:3000` by default. On first launch you will 
 
 The independent client under `mobile/` targets Android phones/tablets and iPhone/iPad with the application identifier `top.wanghaizhou.mangadb`. Its UI is Simplified Chinese and supports server setup, login, manga and tag browsing, manga details, paged and continuous-scroll readers, identity-isolated offline downloads, per-account reading positions with cross-device synchronization, settings, and logout.
 
-The client does not include administration. Favorites and downloads remain local
-and isolated by server and user identity. Reading progress, completion and recent
-reading synchronize automatically with the authenticated backend. Apply the new
-database migration before upgrading; see [reading progress synchronization](docs/reading-progress.md)
-for conflict rules, API details and verification.
+Administration is available in the web UI. Reading progress, completion, recent
+reading and favorites synchronize through the authenticated server. The Android
+and iOS apps save favorite changes made offline and synchronize them on reconnect.
+Existing mobile manga favorites are imported on the first successful connection
+after upgrading. Downloads and reader preferences stay on the device.
+
+Apply the database migrations with `npx prisma migrate deploy` before deploying
+the updated API and clients. See [reading progress synchronization](docs/reading-progress.md)
+for progress conflict rules, API details and verification.
 
 ### Mobile toolchain
 

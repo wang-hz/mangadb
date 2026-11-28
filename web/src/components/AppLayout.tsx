@@ -8,6 +8,7 @@ import ChangePasswordModal from './ChangePasswordModal'
 import AboutModal from './AboutModal'
 import OpdsInfoModal from './OpdsInfoModal'
 import { logout } from '../api/auth'
+import { FavoritesProvider } from '../favorites/FavoritesProvider'
 import { clearSession, getRole, getUsername, getUuid } from '../utils/token'
 
 const { Header, Content } = Layout
@@ -115,7 +116,7 @@ export default function AppLayout() {
         background: '#fff',
         minHeight: 280,
       }}>
-        <Outlet />
+        {uuid && <FavoritesProvider key={uuid} userUuid={uuid}><Outlet /></FavoritesProvider>}
       </Content>
 
       {isMobile && (

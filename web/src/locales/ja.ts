@@ -14,6 +14,12 @@ const ja = {
   'progress.storageError': '読書位置を保存または読み込めません。再試行してください。',
   'progress.emptyPages': 'この漫画にはページがありません',
 
+  'favorite.only': 'お気に入りのみ',
+  'favorite.add': 'お気に入りに追加',
+  'favorite.remove': 'お気に入りから削除',
+  'favorite.loadError': 'お気に入りの読み込みに失敗しました。クリックして再試行',
+  'favorite.saveError': 'お気に入りの更新に失敗しました。もう一度お試しください',
+
   'nav.manga': 'マンガ',
   'nav.tags': 'タグ',
 

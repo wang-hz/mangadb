@@ -14,6 +14,12 @@ const en = {
   'progress.storageError': 'Cannot save or load reading progress. Please retry.',
   'progress.emptyPages': 'This manga has no pages',
 
+  'favorite.only': 'Favorites only',
+  'favorite.add': 'Add to favorites',
+  'favorite.remove': 'Remove from favorites',
+  'favorite.loadError': 'Could not load favorites. Click to retry',
+  'favorite.saveError': 'Could not update favorites. Please try again',
+
   'nav.manga': 'Manga',
   'nav.tags': 'Tags',
 

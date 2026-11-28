@@ -14,6 +14,12 @@ const zhTW = {
   'progress.storageError': '無法儲存或讀取本機閱讀進度，請重試',
   'progress.emptyPages': '此漫畫沒有可閱讀的頁面',
 
+  'favorite.only': '只看收藏',
+  'favorite.add': '加入收藏',
+  'favorite.remove': '取消收藏',
+  'favorite.loadError': '無法載入收藏，點擊重試',
+  'favorite.saveError': '無法更新收藏，請重試',
+
   'nav.manga': '漫畫',
   'nav.tags': '標籤',
 

@@ -7,6 +7,7 @@ import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useLocation, useNavigate, useParams } from 'react-router-dom'
 import { api } from '../api'
+import FavoriteButton from '../components/FavoriteButton'
 import type { Manga, Tag as TagData } from '../types'
 import { formatDateTime } from '../utils/date'
 import { getRole } from '../utils/token'
@@ -128,6 +129,7 @@ export default function MangaDetailPage() {
           <Button type="primary" icon={<ReadOutlined />} block onClick={() => navigate(`/mangas/${manga.uuid}/read`)}>
             {t(records[manga.uuid] && !records[manga.uuid].deleted ? 'progress.continue' : 'manga.startReading')}
           </Button>
+          {manga.uuid === uuid && <FavoriteButton kind="manga" uuid={manga.uuid} showLabel block />}
           {isAdmin && (
             <Button icon={<OrderedListOutlined />} block onClick={() => navigate(`/mangas/${manga.uuid}/pages`)}>
               {t('manga.pageManagement')}

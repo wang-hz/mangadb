@@ -14,6 +14,12 @@ const zh = {
   'progress.storageError': '无法保存或读取本机阅读进度，请重试',
   'progress.emptyPages': '此漫画没有可阅读的页面',
 
+  'favorite.only': '仅看收藏',
+  'favorite.add': '添加收藏',
+  'favorite.remove': '取消收藏',
+  'favorite.loadError': '收藏加载失败，点击重试',
+  'favorite.saveError': '无法更新收藏，请重试',
+
   'nav.manga': '漫画',
   'nav.tags': '标签',
 

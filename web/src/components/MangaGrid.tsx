@@ -1,10 +1,12 @@
 import { useProgress } from '../progress/ProgressProvider'
 import { Empty } from 'antd'
 import { memo } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import type { Manga } from '../types'
 import { formatDate } from '../utils/date'
 import CoverImage from './CoverImage'
+import FavoriteButton from './FavoriteButton'
 import ReadingProgressTag from './ReadingProgressTag'
 
 interface Props {
@@ -43,30 +45,34 @@ const MangaCard = memo(function MangaCard({ manga, from }: CardProps) {
   const { records } = useProgress()
   const progress = records[manga.uuid]
   return (
-    <Link
-      to={`/mangas/${manga.uuid}`}
-      state={from ? { from } : undefined}
-      className="manga-card"
-      style={{ textDecoration: 'none', color: 'inherit', display: 'block' }}
-    >
-      <div style={coverContainerStyle}>
-        <CoverImage uuid={manga.uuid} cover={manga.cover} thumb style={coverImgStyle} />
-      </div>
-      <div style={{ padding: '8px 10px 42px' }}>
-        <div style={titleStyle}>{manga.displayTitle}</div>
-        {manga.publishDate && (
-          <div style={dateStyle}>{formatDate(manga.publishDate)}</div>
-        )}
-      </div>
-      <ReadingProgressTag entry={progress} pageCount={manga.pages.length} style={{ position: 'absolute', left: 10, bottom: 10, margin: 0 }} />
-    </Link>
+    <div style={{ position: 'relative' }}>
+      <Link
+        to={`/mangas/${manga.uuid}`}
+        state={from ? { from } : undefined}
+        className="manga-card"
+        style={{ textDecoration: 'none', color: 'inherit', display: 'block', height: '100%' }}
+      >
+        <div style={coverContainerStyle}>
+          <CoverImage uuid={manga.uuid} cover={manga.cover} thumb style={coverImgStyle} />
+        </div>
+        <div style={{ padding: '8px 10px 42px' }}>
+          <div style={titleStyle}>{manga.displayTitle}</div>
+          {manga.publishDate && (
+            <div style={dateStyle}>{formatDate(manga.publishDate)}</div>
+          )}
+        </div>
+        <ReadingProgressTag entry={progress} pageCount={manga.pages.length} style={{ position: 'absolute', left: 10, bottom: 10, margin: 0 }} />
+      </Link>
+      <FavoriteButton kind="manga" uuid={manga.uuid} style={{ position: 'absolute', right: 8, top: 8 }} />
+    </div>
   )
 })
 
 export default function MangaGrid({ data, loading, from }: Props) {
+  const { t } = useTranslation()
   if (loading) return <div style={{ minHeight: 200 }} />
 
-  if (data.length === 0) return <Empty description="暂无漫画" style={{ padding: '48px 0' }} />
+  if (data.length === 0) return <Empty description={t('manga.noData')} style={{ padding: '48px 0' }} />
 
   return (
     <div style={gridStyle}>

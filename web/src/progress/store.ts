@@ -1,4 +1,5 @@
 import { calibrate, emptySyncState, mergeRemote, queueOperation, type ProgressOperation, type RemoteProgress, type SyncState, type SyncStore } from '../../../mobile/src/sync/protocol'
+import { createOperationId } from '../utils/operationId'
 
 let database: Promise<IDBDatabase> | null = null
 function openDatabase(): Promise<IDBDatabase> {
@@ -55,7 +56,7 @@ export class WebProgressStore implements SyncStore {
         mode: values.mode ?? previous?.mode ?? 'paged',
         state: values.state ?? (previous?.state === 'completed' && previous.pageCount === pageCount && pageIndex === pageCount - 1 ? 'completed' : 'reading'),
         hiddenFromRecent: values.hiddenFromRecent ?? false, deleted: values.deleted ?? false,
-        operationId: operationId(), updatedAt: new Date(timestamp).toISOString(),
+        operationId: createOperationId(), updatedAt: new Date(timestamp).toISOString(),
       }
       if (record.deleted) { record.pageIndex = 0; record.state = 'reading'; record.hiddenFromRecent = true }
       state.records[manga.uuid] = record
@@ -80,13 +81,4 @@ export class WebProgressStore implements SyncStore {
       }
     }, true)
   }
-}
-
-function operationId(): string {
-  // getRandomValues also works on LAN HTTP, where randomUUID is unavailable.
-  const bytes = crypto.getRandomValues(new Uint8Array(16))
-  bytes[6] = (bytes[6] & 15) | 64
-  bytes[8] = (bytes[8] & 63) | 128
-  const hex = Array.from(bytes, value => value.toString(16).padStart(2, '0')).join('')
-  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`
 }

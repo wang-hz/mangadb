@@ -5,7 +5,10 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { api } from '../api'
+import FavoriteButton from '../components/FavoriteButton'
+import FavoriteFilterButton from '../components/FavoriteFilterButton'
 import MangaGrid from '../components/MangaGrid'
+import { useFavoriteFilter } from '../hooks/useFavoriteFilter'
 import { usePageSize } from '../hooks/usePageSize'
 import { usePagedData } from '../hooks/usePagedData'
 import { useViewMode } from '../hooks/useViewMode'
@@ -39,13 +42,15 @@ export default function MangaListPage() {
   const [searchInput, setSearchInput] = useState(search)
   const [sortBy, sortOrder] = sort.split('-') as [SortBy, SortOrder]
   const [viewMode, handleViewModeChange] = useViewMode()
+  const { favoriteOnly, favoriteScope, toggleFavoriteOnly, clampFavoritePage, userUuid } = useFavoriteFilter('manga', page, pageSize, searchParams, setSearchParams)
 
   useEffect(() => { setSearchInput(search) }, [search])
 
   const { items: data, total, loading } = usePagedData(
-    () => api.getMangas({ page, limit: pageSize, search: search || undefined, sortBy, sortOrder }),
-    [page, pageSize, search, sort],
+    () => api.getMangas({ page, limit: pageSize, search: search || undefined, sortBy, sortOrder, favoriteOnly }, userUuid),
+    [page, pageSize, search, sort, favoriteOnly, favoriteScope, userUuid],
     t('manga.loadError'),
+    { dataScope: favoriteScope, onLoaded: clampFavoritePage },
   )
 
   const sortOptions = useMemo(() => [
@@ -70,6 +75,7 @@ export default function MangaListPage() {
         </Link>
       ),
     },
+    { key: 'favorite', width: 56, render: (_, record) => <FavoriteButton kind="manga" uuid={record.uuid} /> },
     ...(!isMobile ? [
       { title: t('manga.originalTitle'), dataIndex: 'originalTitle', ellipsis: true } as TableColumnsType<Manga>[number],
       { title: t('manga.publishDate'), dataIndex: 'publishDate', width: 120, render: (v: string | null) => v ? formatDate(v) : '-' } as TableColumnsType<Manga>[number],
@@ -122,6 +128,7 @@ export default function MangaListPage() {
           options={sortOptions}
           style={{ width: isMobile ? '100%' : 180 }}
         />
+        <FavoriteFilterButton active={favoriteOnly} onToggle={toggleFavoriteOnly} />
         <Segmented
           value={viewMode}
           onChange={v => handleViewModeChange(v as 'list' | 'grid')}

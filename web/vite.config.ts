@@ -33,6 +33,12 @@ export default defineConfig({
             handler: 'NetworkOnly',
           },
           {
+            urlPattern: ({ url }) => /^\/api\/mangadb\/favorites(?:\/|$)/i.test(url.pathname)
+              || (/^\/api\/mangadb\/(?:mangas|tags)\/?$/i.test(url.pathname)
+                && url.searchParams.has('favoriteOnly')),
+            handler: 'NetworkOnly',
+          },
+          {
             urlPattern: /^\/api\/file\/.*/i,
             handler: 'CacheFirst',
             options: {
