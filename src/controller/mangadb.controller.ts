@@ -50,8 +50,10 @@ export class MangadbController {
       tagUuids,
       publishYearFrom,
       publishYearTo,
+      favoriteOnly,
     } = parsed.data;
-    const filters = { tagUuids, publishYearFrom, publishYearTo };
+    const favoriteUserUuid = favoriteOnly ? req.user!.uuid : undefined;
+    const filters = { tagUuids, publishYearFrom, publishYearTo, favoriteUserUuid };
     const [items, total] = view === 'summary'
       ? await mangaService.getMangasByPage(page - 1, limit, sortBy, sortOrder, search, 'summary', filters)
       : await mangaService.getMangasByPage(page - 1, limit, sortBy, sortOrder, search, 'full', filters);
@@ -138,8 +140,9 @@ export class MangadbController {
   async getTagsByPage(req: Request, res: Response) {
     const parsed = tagListQuerySchema.safeParse(req.query);
     if (!parsed.success) { res.status(400).json({ error: parsed.error.flatten() }); return; }
-    const { page, limit, search, sortBy, sortOrder, tagTypeName } = parsed.data;
-    const [items, total] = await tagService.getTagsByPage(page - 1, limit, sortBy, sortOrder, search, tagTypeName);
+    const { page, limit, search, sortBy, sortOrder, tagTypeName, favoriteOnly } = parsed.data;
+    const favoriteUserUuid = favoriteOnly ? req.user!.uuid : undefined;
+    const [items, total] = await tagService.getTagsByPage(page - 1, limit, sortBy, sortOrder, search, tagTypeName, favoriteUserUuid);
     res.json({ items, total, page, limit });
   }
 

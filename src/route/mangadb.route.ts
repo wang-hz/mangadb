@@ -1,10 +1,29 @@
+import { favoritesController } from '@/controller/favorites.controller';
 import { readingProgressController } from '@/controller/reading-progress.controller';
 import { MangadbController } from '@/controller/mangadb.controller';
 import { requireAdmin } from '@/middleware/auth';
-import { Router } from 'express';
+import { Router, type NextFunction, type Request, type Response } from 'express';
 
 const router = Router();
 const mangadbController = new MangadbController();
+
+function favoriteSession(req: Request, res: Response, next: NextFunction) {
+  res.set('Cache-Control', 'private, no-store');
+  res.vary('X-MangaDB-User');
+  const expectedUser = req.get('X-MangaDB-User');
+  if (expectedUser && expectedUser !== req.user?.uuid) {
+    res.status(403).json({ error: 'Favorites session changed' }); return;
+  }
+  next();
+}
+
+function favoriteFilterSession(req: Request, res: Response, next: NextFunction) {
+  if (req.query.favoriteOnly === 'true') {
+    favoriteSession(req, res, next);
+    return;
+  }
+  next();
+}
 
 // The assertion prevents an old browser tab's queue from following a changed cookie.
 router.use('/reading-progress', (req, res, next) => {
@@ -20,7 +39,12 @@ router.get('/reading-progress', readingProgressController.list);
 router.get('/reading-progress/:uuid', readingProgressController.get);
 router.post('/reading-progress', readingProgressController.submit);
 
-router.get('/mangas', mangadbController.getMangasByPage);
+router.use('/favorites', favoriteSession);
+router.get('/favorites', favoritesController.list);
+router.post('/favorites', favoritesController.submit);
+router.post('/favorites/import', favoritesController.importMangas);
+
+router.get('/mangas', favoriteFilterSession, mangadbController.getMangasByPage);
 router.get('/mangas/:uuid', mangadbController.getMangaByUuid);
 router.patch('/mangas/:uuid', requireAdmin, mangadbController.updateManga);
 router.get('/mangas/:uuid/folder-files', requireAdmin, mangadbController.getMangaFolderFiles);
@@ -33,7 +57,7 @@ router.post('/tags/:uuid/batch-set-publish-date', requireAdmin, mangadbControlle
 router.patch('/tags/:uuid', requireAdmin, mangadbController.updateTag);
 router.delete('/tags/:uuid', requireAdmin, mangadbController.deleteTag);
 router.get('/tags/:uuid', mangadbController.getTagByUuid);
-router.get('/tags', mangadbController.getTagsByPage);
+router.get('/tags', favoriteFilterSession, mangadbController.getTagsByPage);
 router.post('/tags', requireAdmin, mangadbController.createTag);
 router.get('/tag_types', mangadbController.getTagTypesByPage);
 

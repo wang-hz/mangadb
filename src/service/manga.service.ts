@@ -50,6 +50,7 @@ interface MangaFilters {
   tagUuids?: string[];
   publishYearFrom?: number;
   publishYearTo?: number;
+  favoriteUserUuid?: string;
 }
 
 function buildWhere(search?: string, filters: MangaFilters = {}): Prisma.MangaWhereInput {
@@ -62,6 +63,9 @@ function buildWhere(search?: string, filters: MangaFilters = {}): Prisma.MangaWh
   }
   for (const tagUuid of new Set(filters.tagUuids ?? [])) {
     AND.push({ mangaTags: { some: { tagUuid } } });
+  }
+  if (filters.favoriteUserUuid) {
+    AND.push({ favorites: { some: { userUuid: filters.favoriteUserUuid, favorite: true } } });
   }
   if (filters.publishYearFrom !== undefined || filters.publishYearTo !== undefined) {
     AND.push({
@@ -136,6 +140,9 @@ export class MangaService {
   ) {
     const where = buildWhere(search, filters);
     const orderBy = buildOrderBy(sortBy, sortOrder);
+    const transactionOptions = filters.favoriteUserUuid
+      ? { isolationLevel: 'RepeatableRead' as const }
+      : undefined;
     if (view === 'summary') {
       return prisma.$transaction([
         prisma.manga.findMany({
@@ -146,7 +153,7 @@ export class MangaService {
           take: limit,
         }),
         prisma.manga.count({ where }),
-      ]);
+      ], transactionOptions);
     }
     return prisma.$transaction([
       prisma.manga.findMany({
@@ -157,7 +164,7 @@ export class MangaService {
         take: limit,
       }),
       prisma.manga.count({ where }),
-    ]);
+    ], transactionOptions);
   }
 
   async updateManga(uuid: string, fullname?: string, displayTitle?: string, originalTitle?: string, cover?: number | null, publishDate?: string | null) {

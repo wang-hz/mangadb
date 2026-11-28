@@ -10,6 +10,7 @@ function decimalInteger(max: number) {
 const pageSchema = decimalInteger(1_000_000).default(1);
 const limitSchema = decimalInteger(100).default(10);
 const sortOrderSchema = z.enum(['asc', 'desc']).default('desc');
+const favoriteOnlySchema = z.enum(['true', 'false']).transform(value => value === 'true').optional();
 const publishYearSchema = z.preprocess(
   value => typeof value === 'string' && /^\d{4}$/.test(value) ? Number(value) : value,
   z.number().int().min(1000).max(9999),
@@ -35,6 +36,7 @@ export const mangaListQuerySchema = z.object({
   tagUuids: tagUuidsSchema.optional(),
   publishYearFrom: publishYearSchema.optional(),
   publishYearTo: publishYearSchema.optional(),
+  favoriteOnly: favoriteOnlySchema,
 }).superRefine((value, context) => {
   if (
     value.publishYearFrom !== undefined &&
@@ -55,6 +57,7 @@ export const tagListQuerySchema = z.object({
   sortBy: z.enum(['createAt', 'updateAt']).default('createAt'),
   sortOrder: sortOrderSchema,
   tagTypeName: z.string().optional(),
+  favoriteOnly: favoriteOnlySchema,
 });
 
 export const paginationQuerySchema = z.object(basePaginationShape);

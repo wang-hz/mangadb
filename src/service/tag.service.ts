@@ -68,10 +68,12 @@ export class TagService {
     sortOrder: SortOrder = 'desc',
     search?: string,
     tagTypeName?: string,
+    favoriteUserUuid?: string,
   ) {
     const where = {
       ...buildWhere(search),
       ...(tagTypeName ? { tagType: { name: tagTypeName } } : {}),
+      ...(favoriteUserUuid ? { favorites: { some: { userUuid: favoriteUserUuid, favorite: true } } } : {}),
     };
     const orderBy = buildOrderBy(sortBy, sortOrder);
     return prisma.$transaction([
@@ -83,7 +85,7 @@ export class TagService {
         take: limit,
       }),
       prisma.tag.count({ where }),
-    ]);
+    ], favoriteUserUuid ? { isolationLevel: 'RepeatableRead' } : undefined);
   }
 
   async createTag(name: string, tagTypeUuid: string) {

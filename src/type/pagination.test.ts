@@ -52,6 +52,15 @@ describe('pagination query schemas', () => {
     });
   });
 
+  it('accepts an explicit boolean favorites filter on both catalogs', () => {
+    for (const schema of [mangaListQuerySchema, tagListQuerySchema]) {
+      assert.equal(schema.parse({ favoriteOnly: 'true' }).favoriteOnly, true);
+      assert.equal(schema.parse({ favoriteOnly: 'false' }).favoriteOnly, false);
+      assert.equal(schema.safeParse({ favoriteOnly: ['true', 'false'] }).success, false);
+      assert.equal(schema.safeParse({ favoriteOnly: '1' }).success, false);
+    }
+  });
+
   it('rejects malformed and excessive pagination values', () => {
     assert.equal(mangaListQuerySchema.safeParse({ page: '0' }).success, false);
     assert.equal(mangaListQuerySchema.safeParse({ page: '1.5' }).success, false);
