@@ -15,6 +15,7 @@ import {
 } from '@/media/cacheLifecycle'
 import { clearSessionCaches } from '@/session/cleanup'
 import { SessionProvider } from '@/session/SessionContext'
+import { FavoritesProvider } from './FavoritesProvider'
 import { ReaderPreferencesProvider } from './ReaderPreferencesContext'
 
 export function AppProviders({ children }: PropsWithChildren) {
@@ -39,10 +40,12 @@ export function AppProviders({ children }: PropsWithChildren) {
             <QueryClientProvider client={queryClient}>
               <SessionProvider onSessionCleanup={onSessionCleanup}>
                 <ProgressSyncLifecycle />
-                <DownloadProvider>
-                  {children}
-                  <NetworkStatusBanner />
-                </DownloadProvider>
+                <FavoritesProvider>
+                  <DownloadProvider>
+                    {children}
+                    <NetworkStatusBanner />
+                  </DownloadProvider>
+                </FavoritesProvider>
               </SessionProvider>
             </QueryClientProvider>
           </ReaderPreferencesProvider>

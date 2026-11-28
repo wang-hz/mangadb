@@ -23,6 +23,7 @@ interface TagListParams {
   page: number
   search?: string
   tagTypeName?: string
+  favoriteUserUuid?: string
   sortBy?: TagSortBy
   sortOrder?: SortOrder
 }
@@ -41,7 +42,12 @@ export async function getTags(
   const search = params.search?.trim()
   if (search) query.set('search', search)
   if (params.tagTypeName) query.set('tagTypeName', params.tagTypeName)
-  const payload = await client.request<unknown>(`/api/mangadb/tags?${query}`, { signal })
+  const favoriteUserUuid = params.favoriteUserUuid
+  if (favoriteUserUuid) query.set('favoriteOnly', 'true')
+  const payload = await client.request<unknown>(`/api/mangadb/tags?${query}`, {
+    signal,
+    ...(favoriteUserUuid ? { headers: { 'X-MangaDB-User': favoriteUserUuid } } : {}),
+  })
   return normalizePageResult(payload, normalizeTag, '标签')
 }
 

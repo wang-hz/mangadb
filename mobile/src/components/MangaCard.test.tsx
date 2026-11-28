@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react-native'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react-native'
 import type { ApiClient } from '@/api/client'
 import { MangaCard } from '@/components/MangaCard'
 import { useDownloadManifest } from '@/downloads/DownloadContext'
@@ -6,6 +6,11 @@ import { createDownloadManifest } from '@/downloads/types'
 
 jest.mock('expo-image', () => ({ Image: () => null }))
 jest.mock('@/downloads/DownloadContext', () => ({ useDownloadManifest: jest.fn() }))
+const mockIsFavorite = jest.fn()
+const mockSetFavorite = jest.fn()
+jest.mock('@/hooks/useFavorites', () => ({
+  useFavorites: () => ({ isFavorite: mockIsFavorite, setFavorite: mockSetFavorite, loaded: true }),
+}))
 
 const manga = {
       uuid: 'manga-1',
@@ -20,6 +25,8 @@ const manga = {
 describe('MangaCard states', () => {
   beforeEach(() => {
     jest.mocked(useDownloadManifest).mockReturnValue(null)
+    mockIsFavorite.mockReturnValue(false)
+    mockSetFavorite.mockResolvedValue(undefined)
   })
 
   it('shows completed offline state', () => {
@@ -69,9 +76,18 @@ describe('MangaCard states', () => {
     expect(screen.getByText('已完成')).toBeOnTheScreen()
   })
 
-  it('shows local favorite state', () => {
-    render(renderCardElement(undefined, true))
-    expect(screen.getByLabelText('已收藏')).toBeOnTheScreen()
+  it('cancels a favorite without opening the manga', async () => {
+    mockIsFavorite.mockReturnValue(true)
+    const onOpen = jest.fn()
+    render(renderCardElement(undefined, onOpen))
+    const favoriteButton = screen.getByRole('button', { name: '取消收藏 Manga' })
+    expect(favoriteButton).toBeSelected()
+
+    fireEvent.press(favoriteButton)
+
+    await waitFor(() => expect(favoriteButton).toBeEnabled())
+    expect(mockSetFavorite).toHaveBeenCalledWith('manga', manga.uuid, false)
+    expect(onOpen).not.toHaveBeenCalled()
   })
 })
 
@@ -81,7 +97,7 @@ function renderCard(progress?: Parameters<typeof MangaCard>[0]['progress']) {
 
 function renderCardElement(
   progress?: Parameters<typeof MangaCard>[0]['progress'],
-  favorite = false,
+  onPress?: (uuid: string) => void,
 ) {
   return (
     <MangaCard
@@ -90,7 +106,7 @@ function renderCardElement(
         authorizationHeaders: () => ({}),
       } as unknown as ApiClient}
       manga={manga}
-      favorite={favorite}
+      onPress={onPress}
       progress={progress}
       serverUrl="https://example.com"
       userUuid="user-1"

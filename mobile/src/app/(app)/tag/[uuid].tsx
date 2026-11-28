@@ -19,6 +19,7 @@ import { ApiError } from '@/api/client'
 import { nextMangaPage, uniqueMangas } from '@/api/mangas'
 import { getMangasByTag, getTag } from '@/api/tags'
 import type { MangaSortBy, MangaSummary, SortOrder } from '@/api/types'
+import { FavoriteButton } from '@/components/FavoriteButton'
 import { MangaCard } from '@/components/MangaCard'
 import { MangaSortControls } from '@/components/catalog/MangaSortControls'
 import { PrimaryButton } from '@/components/PrimaryButton'
@@ -91,7 +92,14 @@ export default function TagMangasScreen() {
   return (
     <View style={styles.root}>
       <SafeAreaView edges={['top']} style={styles.headerSafeArea}>
-        <ScreenHeader onBack={() => router.back()} subtitle={subtitle} title={title} />
+        <ScreenHeader
+          action={tagQuery.data
+            ? <FavoriteButton kind="tag" name={tagQuery.data.name} uuid={tagQuery.data.uuid} variant="header" />
+            : undefined}
+          onBack={() => router.back()}
+          subtitle={subtitle}
+          title={title}
+        />
       </SafeAreaView>
       {!tagUuid
         ? (

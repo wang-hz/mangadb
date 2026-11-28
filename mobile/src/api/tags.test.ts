@@ -62,6 +62,15 @@ describe('tag API', () => {
     )
   })
 
+  it('requests only the authenticated user’s favorite tags', async () => {
+    request.mockResolvedValue({ items: [], total: 0, page: 1, limit: 30 })
+    await getTags(client, { page: 1, favoriteUserUuid: 'user-1' })
+    expect(request).toHaveBeenCalledWith(
+      expect.stringContaining('&favoriteOnly=true'),
+      { signal: undefined, headers: { 'X-MangaDB-User': 'user-1' } },
+    )
+  })
+
   it('loads every tag type page and requests summary mangas using bounded page sizes', async () => {
     request
       .mockResolvedValueOnce({

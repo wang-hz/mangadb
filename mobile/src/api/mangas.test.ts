@@ -58,6 +58,17 @@ describe('manga API', () => {
     expect(request.mock.calls[0][0]).toContain('publishYearTo=2026')
   })
 
+  it('requests only the authenticated user’s favorite manga', async () => {
+    const request = jest.fn().mockResolvedValue({ items: [], total: 0, page: 1, limit: 24 })
+    await getMangas({ request } as unknown as ApiClient, {
+      page: 1, sortBy: 'updateAt', sortOrder: 'desc', favoriteUserUuid: 'user-1',
+    })
+    expect(request).toHaveBeenCalledWith(
+      expect.stringContaining('&favoriteOnly=true'),
+      { signal: undefined, headers: { 'X-MangaDB-User': 'user-1' } },
+    )
+  })
+
   it('rejects invalid page and tag arrays instead of passing them to the reader', async () => {
     const request = jest.fn().mockResolvedValue({
       uuid: 'manga-1',

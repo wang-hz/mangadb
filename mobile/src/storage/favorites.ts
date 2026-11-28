@@ -1,64 +1,102 @@
 import AsyncStorage from '@react-native-async-storage/async-storage'
+import {
+  isFavoriteIds,
+  isFavoriteOperation,
+  isFavoriteUuid,
+  type FavoriteKind,
+  type FavoriteOperation,
+} from '@/api/favorites'
+import { isRecord } from '@/api/validation'
 
-const FAVORITES_KEY_PREFIX = 'mangadb.favorites.v1'
+interface PendingFavorite {
+  operation: FavoriteOperation
+  uncalibrated: boolean
+}
+
+interface StoredFavorites {
+  confirmed: Record<FavoriteKind, string[]>
+  pending: PendingFavorite[]
+  supported?: boolean
+  clockOffset: number | null
+  lastOperationTime: number
+  imported: boolean
+}
+
+export interface FavoriteState extends StoredFavorites {
+  legacy: string[]
+}
+
 const writeQueues = new Map<string, Promise<unknown>>()
 
-export async function listFavoriteUuids(
-  serverUrl: string,
-  userUuid: string,
-): Promise<string[]> {
-  const identity = favoriteIdentity(serverUrl, userUuid)
-  await writeQueues.get(identity)?.catch(() => {})
-  return readFavoriteUuids(serverUrl, userUuid)
-}
-
-async function readFavoriteUuids(
-  serverUrl: string,
-  userUuid: string,
-): Promise<string[]> {
-  const stored = await AsyncStorage.getItem(favoritesKey(serverUrl, userUuid))
-  if (!stored) return []
-  try {
-    const value: unknown = JSON.parse(stored)
-    if (!Array.isArray(value)) return []
-    return [...new Set(value.filter(item => typeof item === 'string' && item.length > 0))]
-      .sort()
-  } catch {
-    return []
-  }
-}
-
-export async function setMangaFavorite(
-  serverUrl: string,
-  userUuid: string,
-  mangaUuid: string,
-  favorite: boolean,
-): Promise<string[]> {
-  const identity = favoriteIdentity(serverUrl, userUuid)
-  const queued = (writeQueues.get(identity) ?? Promise.resolve())
-    .catch(() => {})
-    .then(async () => {
-      const uuids = new Set(await readFavoriteUuids(serverUrl, userUuid))
-      if (favorite) uuids.add(mangaUuid)
-      else uuids.delete(mangaUuid)
-      const result = [...uuids].sort()
-      await AsyncStorage.setItem(
-        favoritesKey(serverUrl, userUuid),
-        JSON.stringify(result),
-      )
-      return result
-    })
-  writeQueues.set(identity, queued)
-  void queued.finally(() => {
-    if (writeQueues.get(identity) === queued) writeQueues.delete(identity)
-  }).catch(() => {})
-  return queued
-}
-
-function favoriteIdentity(serverUrl: string, userUuid: string) {
+export function favoriteIdentity(serverUrl: string, userUuid: string): string {
   return `${encodeURIComponent(serverUrl)}:${encodeURIComponent(userUuid)}`
 }
 
-function favoritesKey(serverUrl: string, userUuid: string) {
-  return `${FAVORITES_KEY_PREFIX}:${favoriteIdentity(serverUrl, userUuid)}`
+export function createFavoritesStore(identity: string) {
+  const key = `mangadb.favorites.v2:${identity}`
+  const legacyKey = `mangadb.favorites.v1:${identity}`
+
+  const readState = async (): Promise<FavoriteState> => {
+    const decoded = parseStored(await AsyncStorage.getItem(key))
+    const stored = normalizeStored(decoded)
+    const legacy = stored.imported ? [] : parseStored(await AsyncStorage.getItem(legacyKey))
+    return { ...stored, legacy: Array.isArray(legacy) ? [...new Set(legacy.filter(isFavoriteUuid))] : [] }
+  }
+
+  return {
+    async read(): Promise<FavoriteState> {
+      await writeQueues.get(identity)?.catch(() => {})
+      return readState()
+    },
+    async update(
+      apply: (current: FavoriteState) => FavoriteState,
+      signal?: AbortSignal,
+    ): Promise<FavoriteState | undefined> {
+      const queued = (writeQueues.get(identity) ?? Promise.resolve()).catch(() => {}).then(async () => {
+        const current = await readState()
+        if (signal?.aborted) return
+        const next = apply(current)
+        if (next !== current) {
+          const { legacy: _legacy, ...persisted } = next
+          await AsyncStorage.setItem(key, JSON.stringify(persisted))
+          if (!current.imported && next.imported) await AsyncStorage.removeItem(legacyKey).catch(() => {})
+        }
+        return next
+      })
+      writeQueues.set(identity, queued)
+      void queued.finally(() => {
+        if (writeQueues.get(identity) === queued) writeQueues.delete(identity)
+      }).catch(() => {})
+      return queued
+    },
+  }
+}
+
+export type FavoritesStore = ReturnType<typeof createFavoritesStore>
+
+function parseStored(raw: string | null): unknown {
+  if (!raw) return null
+  try { return JSON.parse(raw) } catch { return null }
+}
+
+function normalizeStored(value: unknown): StoredFavorites {
+  const stored = isRecord(value) ? value : {}
+  const confirmed = isRecord(stored.confirmed) ? stored.confirmed : {}
+  return {
+    confirmed: {
+      manga: isFavoriteIds(confirmed.manga) ? confirmed.manga : [],
+      tag: isFavoriteIds(confirmed.tag) ? confirmed.tag : [],
+    },
+    pending: Array.isArray(stored.pending) ? stored.pending.filter(isPendingFavorite) : [],
+    supported: typeof stored.supported === 'boolean' ? stored.supported : undefined,
+    clockOffset: typeof stored.clockOffset === 'number' && Number.isFinite(stored.clockOffset)
+      ? stored.clockOffset : null,
+    lastOperationTime: typeof stored.lastOperationTime === 'number' && Number.isFinite(stored.lastOperationTime)
+      ? stored.lastOperationTime : 0,
+    imported: stored.imported === true,
+  }
+}
+
+function isPendingFavorite(value: unknown): value is PendingFavorite {
+  return isRecord(value) && isFavoriteOperation(value.operation) && typeof value.uncalibrated === 'boolean'
 }

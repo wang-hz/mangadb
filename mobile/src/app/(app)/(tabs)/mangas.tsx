@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons'
 import { useInfiniteQuery } from '@tanstack/react-query'
 import { router } from 'expo-router'
-import { useCallback, useMemo } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import {
   ActivityIndicator,
   FlatList,
@@ -18,6 +18,7 @@ import { ApiError } from '@/api/client'
 import { getMangas, nextMangaPage, uniqueMangas } from '@/api/mangas'
 import type { MangaSortBy, MangaSummary, SortOrder } from '@/api/types'
 import { MangaCard } from '@/components/MangaCard'
+import { FavoriteFilter } from '@/components/catalog/FavoriteFilter'
 import { MangaSortControls } from '@/components/catalog/MangaSortControls'
 import { PrimaryButton } from '@/components/PrimaryButton'
 import { useDebouncedValue } from '@/hooks/useDebouncedValue'
@@ -39,7 +40,10 @@ export default function MangasScreen() {
   const { filters } = catalog
   const debouncedSearch = useDebouncedValue(filters.search.trim(), 350)
   const recentReading = useRecentReading(serverUrl, auth?.user.uuid)
-  const favorites = useFavorites(serverUrl, auth?.user.uuid)
+  const favorites = useFavorites()
+  const [favoriteOnly, setFavoriteOnly] = useState(false)
+  const filteringFavorites = favoriteOnly && favorites.supported === true
+  const favoriteUserUuid = filteringFavorites ? auth?.user.uuid : undefined
   const grid = useMemo(() => adaptiveGridLayout(width, {
     horizontalPadding: GRID_PADDING,
     gap: GRID_GAP,
@@ -54,6 +58,7 @@ export default function MangasScreen() {
         search: debouncedSearch,
         sortBy: filters.sortBy,
         sortOrder: filters.sortOrder,
+        ...(filteringFavorites ? { favoriteOnly: true } : {}),
       },
     ],
     queryFn: ({ pageParam, signal }) => getMangas(api!, {
@@ -61,22 +66,27 @@ export default function MangasScreen() {
       search: debouncedSearch,
       sortBy: filters.sortBy,
       sortOrder: filters.sortOrder,
+      ...(favoriteUserUuid ? { favoriteUserUuid } : {}),
     }, signal),
     initialPageParam: 1,
     getNextPageParam: nextMangaPage,
     enabled: Boolean(api && auth && serverUrl && catalog.loaded),
   })
 
-  const mangas = useMemo(
+  const loadedMangas = useMemo(
     () => uniqueMangas(query.data?.pages ?? []),
     [query.data],
   )
+  const mangas = filteringFavorites
+    ? loadedMangas.filter(({ uuid }) => !favorites.isPendingRemoval('manga', uuid) &&
+        (!query.isStale || favorites.isFavorite('manga', uuid)))
+    : loadedMangas
   const progressByManga = useMemo(
     () => new Map(recentReading.allEntries.map(entry => [entry.mangaUuid, entry])),
     [recentReading.allEntries],
   )
   const gridAnchor = useAdaptiveGridAnchor<MangaSummary>(grid.columns, mangas.length)
-  const total = query.data?.pages[0]?.total ?? 0
+  const total = Math.max(0, (query.data?.pages[0]?.total ?? 0) - (loadedMangas.length - mangas.length))
   const cardWidth = grid.cardWidth
   const openManga = useCallback((uuid: string) => {
     router.push({ pathname: '/(app)/manga/[uuid]', params: { uuid } })
@@ -97,7 +107,9 @@ export default function MangasScreen() {
       ListEmptyComponent={(
         <LibraryState
           error={query.error}
+          favoriteOnly={filteringFavorites}
           loading={query.isPending}
+          offline={query.fetchStatus === 'paused' && filteringFavorites && !query.data}
           onRetry={() => { void query.refetch() }}
           searching={Boolean(debouncedSearch)}
         />
@@ -123,12 +135,17 @@ export default function MangasScreen() {
       ListHeaderComponent={(
         <LibraryHeader
           countLabel={total > 0 ? `共 ${total} 本` : '漫画库'}
+          favoriteOnly={filteringFavorites}
           onChangeSearch={search => catalog.updateFilters({ ...filters, search })}
           onChangeSort={sortBy => catalog.updateFilters({ ...filters, sortBy })}
           onToggleOrder={() => catalog.updateFilters({
             ...filters,
             sortOrder: filters.sortOrder === 'desc' ? 'asc' : 'desc',
           })}
+          onToggleFavorite={() => {
+            gridAnchor.listRef.current?.scrollToOffset({ offset: 0, animated: false })
+            setFavoriteOnly(current => !current)
+          }}
           search={filters.search}
           sortBy={filters.sortBy}
           sortOrder={filters.sortOrder}
@@ -144,7 +161,10 @@ export default function MangasScreen() {
       refreshControl={(
         <RefreshControl
           colors={[colors.brand]}
-          onRefresh={() => { void query.refetch() }}
+          onRefresh={() => {
+            void favorites.refresh()
+            void query.refetch()
+          }}
           refreshing={query.isRefetching && !query.isFetchingNextPage}
           tintColor={colors.brand}
         />
@@ -155,7 +175,6 @@ export default function MangasScreen() {
           api={api!}
           serverUrl={serverUrl!}
           userUuid={auth!.user.uuid}
-          favorite={favorites.uuids.has(item.uuid)}
           manga={item}
           onPress={openManga}
           progress={progressByManga.get(item.uuid)}
@@ -173,19 +192,23 @@ interface LibraryHeaderProps {
   sortBy: MangaSortBy
   sortOrder: SortOrder
   countLabel: string
+  favoriteOnly: boolean
   onChangeSearch: (value: string) => void
   onChangeSort: (value: MangaSortBy) => void
   onToggleOrder: () => void
+  onToggleFavorite: () => void
 }
 
 function LibraryHeader({
   countLabel,
+  favoriteOnly,
   search,
   sortBy,
   sortOrder,
   onChangeSearch,
   onChangeSort,
   onToggleOrder,
+  onToggleFavorite,
 }: LibraryHeaderProps) {
   return (
     <View style={styles.header}>
@@ -209,6 +232,7 @@ function LibraryHeader({
         sortBy={sortBy}
         sortOrder={sortOrder}
       />
+      <FavoriteFilter active={favoriteOnly} onToggle={onToggleFavorite} />
       <Text style={styles.count}>{countLabel}</Text>
     </View>
   )
@@ -218,6 +242,8 @@ interface LibraryStateProps {
   loading: boolean
   error: Error | null
   searching: boolean
+  favoriteOnly: boolean
+  offline: boolean
   onRetry: () => void
 }
 
@@ -225,8 +251,18 @@ function LibraryState({
   loading,
   error,
   searching,
+  favoriteOnly,
+  offline,
   onRetry,
 }: LibraryStateProps) {
+  if (offline) {
+    return (
+      <View style={styles.state}>
+        <Ionicons color={colors.muted} name="cloud-offline-outline" size={42} />
+        <Text style={styles.stateTitle}>联网后可查看收藏</Text>
+      </View>
+    )
+  }
   if (loading) {
     return (
       <View style={styles.state}>
@@ -248,9 +284,11 @@ function LibraryState({
   return (
     <View style={styles.state}>
       <Ionicons color={colors.muted} name="library-outline" size={42} />
-      <Text style={styles.stateTitle}>{searching ? '没有匹配的漫画' : '漫画库还是空的'}</Text>
+      <Text style={styles.stateTitle}>
+        {searching ? '没有匹配的漫画' : favoriteOnly ? '还没有收藏的漫画' : '漫画库还是空的'}
+      </Text>
       <Text style={styles.stateMessage}>
-        {searching ? '换个关键词再试试。' : '服务器中添加漫画后，可在这里下拉刷新。'}
+        {searching ? '换个关键词再试试。' : favoriteOnly ? '关闭筛选可浏览全部漫画。' : '服务器中添加漫画后，可在这里下拉刷新。'}
       </Text>
     </View>
   )

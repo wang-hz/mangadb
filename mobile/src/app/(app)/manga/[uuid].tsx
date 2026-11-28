@@ -6,7 +6,6 @@ import { router, useFocusEffect, useLocalSearchParams } from 'expo-router'
 import { useCallback, useEffect, useState } from 'react'
 import {
   ActivityIndicator,
-  Alert,
   Platform,
   Pressable,
   RefreshControl,
@@ -21,13 +20,13 @@ import { ApiError } from '@/api/client'
 import { getManga } from '@/api/mangas'
 import type { MangaDetail, MangaTagItem } from '@/api/types'
 import { DownloadControls } from '@/components/downloads/DownloadControls'
+import { FavoriteButton } from '@/components/FavoriteButton'
 import { useLocalDownload } from '@/downloads/useLocalDownload'
 import { PrimaryButton } from '@/components/PrimaryButton'
 import { ReadingProgressControls } from '@/components/ReadingProgressControls'
 import { ScreenHeader } from '@/components/ScreenHeader'
 import { mangaPageImageSource } from '@/media/images'
 import { useSession } from '@/session/SessionContext'
-import { useFavorites } from '@/hooks/useFavorites'
 import { subscribeProgress, loadReadingProgress, type ReadingProgress } from '@/storage/progress'
 import { colors } from '@/theme/colors'
 import { validCoverIndex } from '@/utils/manga'
@@ -122,7 +121,6 @@ function MangaMetadata({
   wide: boolean
 }) {
   const { api, auth, serverUrl } = useSession()
-  const favorites = useFavorites(serverUrl, auth?.user.uuid)
   const [coverFailed, setCoverFailed] = useState(false)
   const progressIdentity = [serverUrl, auth?.user.uuid, manga.uuid, manga.pages.length].join(':')
   const [loadedProgress, setLoadedProgress] = useState<{
@@ -216,29 +214,12 @@ function MangaMetadata({
       </View>
 
       <View style={styles.section}>
-        <Pressable
-          accessibilityLabel={favorites.uuids.has(manga.uuid) ? '取消收藏' : '添加收藏'}
-          accessibilityRole="button"
-          onPress={() => {
-            const favorite = !favorites.uuids.has(manga.uuid)
-            void favorites.setFavorite(manga.uuid, favorite).catch(() => {
-              Alert.alert('无法更新收藏', '请检查本机存储后重试。')
-            })
-          }}
-          style={styles.favoriteButton}
-        >
-          <Ionicons
-            color={favorites.uuids.has(manga.uuid) ? '#be185d' : colors.muted}
-            name={favorites.uuids.has(manga.uuid) ? 'heart' : 'heart-outline'}
-            size={20}
-          />
-          <Text style={[
-            styles.favoriteButtonText,
-            favorites.uuids.has(manga.uuid) ? styles.favoriteButtonTextActive : null,
-          ]}>
-            {favorites.uuids.has(manga.uuid) ? '已收藏' : '收藏'}
-          </Text>
-        </Pressable>
+        <FavoriteButton
+          kind="manga"
+          name={manga.displayTitle || manga.originalTitle}
+          uuid={manga.uuid}
+          variant="label"
+        />
       </View>
 
       <View style={styles.section}>
@@ -445,25 +426,6 @@ const styles = StyleSheet.create({
     padding: 15,
     borderRadius: 14,
     backgroundColor: colors.surface,
-  },
-  favoriteButton: {
-    minHeight: 46,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 7,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: 12,
-    backgroundColor: colors.surface,
-  },
-  favoriteButtonText: {
-    color: colors.muted,
-    fontSize: 14,
-    fontWeight: '700',
-  },
-  favoriteButtonTextActive: {
-    color: '#be185d',
   },
   sectionTitle: {
     color: colors.text,

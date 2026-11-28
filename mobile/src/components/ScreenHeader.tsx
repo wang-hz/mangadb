@@ -1,4 +1,5 @@
 import { Ionicons } from '@expo/vector-icons'
+import type { ReactNode } from 'react'
 import { Pressable, StyleSheet, Text, View } from 'react-native'
 import { colors } from '@/theme/colors'
 
@@ -6,9 +7,10 @@ interface ScreenHeaderProps {
   title: string
   subtitle?: string
   onBack: () => void
+  action?: ReactNode
 }
 
-export function ScreenHeader({ title, subtitle, onBack }: ScreenHeaderProps) {
+export function ScreenHeader({ title, subtitle, onBack, action }: ScreenHeaderProps) {
   return (
     <View style={styles.header}>
       <Pressable
@@ -24,7 +26,7 @@ export function ScreenHeader({ title, subtitle, onBack }: ScreenHeaderProps) {
         <Text numberOfLines={1} style={styles.title}>{title}</Text>
         {subtitle ? <Text numberOfLines={1} style={styles.subtitle}>{subtitle}</Text> : null}
       </View>
-      <View style={styles.spacer} />
+      <View style={styles.action}>{action}</View>
     </View>
   )
 }
@@ -61,7 +63,7 @@ const styles = StyleSheet.create({
     color: 'rgba(255,255,255,0.7)',
     fontSize: 11,
   },
-  spacer: {
+  action: {
     width: 44,
   },
 })

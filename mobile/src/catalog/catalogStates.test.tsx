@@ -2,6 +2,7 @@ import { fireEvent, render, screen } from '@testing-library/react-native'
 import { FlatList } from 'react-native'
 import { ApiError } from '@/api/client'
 import { getMangas } from '@/api/mangas'
+import { getTags } from '@/api/tags'
 import MangasScreen from '@/app/(app)/(tabs)/mangas'
 import TagsScreen from '@/app/(app)/(tabs)/tags'
 import type { CatalogFilters } from '@/storage/catalogFilters'
@@ -11,6 +12,9 @@ const mockUseQuery = jest.fn()
 const mockMangaRefetch = jest.fn()
 const mockTagRefetch = jest.fn()
 const mockTagTypesRefetch = jest.fn()
+const mockPendingRemoval = jest.fn()
+const mockSetFavorite = jest.fn()
+let mockFavoritesSupported: boolean | undefined
 let mockSavedFilters: Partial<CatalogFilters> = {}
 
 jest.mock('@tanstack/react-query', () => ({
@@ -21,6 +25,11 @@ jest.mock('@tanstack/react-query', () => ({
 jest.mock('@/api/mangas', () => ({
   ...jest.requireActual('@/api/mangas'),
   getMangas: jest.fn(),
+}))
+
+jest.mock('@/api/tags', () => ({
+  ...jest.requireActual('@/api/tags'),
+  getTags: jest.fn(),
 }))
 
 jest.mock('expo-image', () => ({ Image: () => null }))
@@ -46,9 +55,13 @@ jest.mock('@/hooks/useRecentReading', () => ({
 
 jest.mock('@/hooks/useFavorites', () => ({
   useFavorites: () => ({
-    uuids: new Set(),
-    refresh: jest.fn(),
-    setFavorite: jest.fn(),
+    isFavorite: () => false,
+    isPendingRemoval: mockPendingRemoval,
+    loaded: true,
+    pending: false,
+    refresh: async () => {},
+    setFavorite: mockSetFavorite,
+    supported: mockFavoritesSupported,
   }),
 }))
 
@@ -86,6 +99,9 @@ jest.mock('@/session/SessionContext', () => ({
 describe('catalog empty and failure states', () => {
   beforeEach(() => {
     mockSavedFilters = {}
+    mockFavoritesSupported = true
+    mockPendingRemoval.mockReturnValue(false)
+    mockSetFavorite.mockResolvedValue(undefined)
     mockUseInfiniteQuery.mockReturnValue(emptyInfiniteQuery(mockMangaRefetch))
     mockUseQuery.mockReturnValue({
       data: [],
@@ -177,6 +193,67 @@ describe('catalog empty and failure states', () => {
     fireEvent.press(screen.getByText('升序'))
     expect(mockUseInfiniteQuery.mock.calls.at(-1)![0].queryKey.at(-1))
       .toEqual({ search: '科幻', sortBy: 'createAt', sortOrder: 'desc' })
+  })
+
+  it('requests a favorite manga page and hides offline cancellations', async () => {
+    const manga = { uuid: 'm1', displayTitle: '已取消的漫画', originalTitle: 'Title',
+      cover: 0, publishDate: null, createAt: '', updateAt: '' }
+    mockPendingRemoval.mockImplementation((kind, uuid) => kind === 'manga' && uuid === manga.uuid)
+    mockUseInfiniteQuery.mockReturnValue({
+      ...emptyInfiniteQuery(mockMangaRefetch),
+      data: { pages: [{ items: [manga], total: 1, page: 1, limit: 24 }] },
+    })
+    const view = render(<MangasScreen />)
+    expect(screen.getByText('已取消的漫画')).toBeOnTheScreen()
+
+    fireEvent.press(screen.getByRole('button', { name: '仅看收藏' }))
+    expect(view.UNSAFE_getByType(FlatList).props.data).toEqual([])
+    const options = mockUseInfiniteQuery.mock.calls.at(-1)![0]
+    expect(options.queryKey.at(-1)).toMatchObject({ favoriteOnly: true })
+    const signal = new AbortController().signal
+    await options.queryFn({ pageParam: options.initialPageParam, signal })
+    expect(getMangas).toHaveBeenLastCalledWith(expect.anything(), {
+      page: 1, search: '', sortBy: 'updateAt', sortOrder: 'desc', favoriteUserUuid: 'user-1',
+    }, signal)
+
+    mockPendingRemoval.mockReturnValue(false)
+    mockUseInfiniteQuery.mockReturnValue({
+      ...emptyInfiniteQuery(mockMangaRefetch),
+      data: { pages: [{ items: [manga], total: 1, page: 1, limit: 24 }] },
+      isStale: true,
+    })
+    view.rerender(<MangasScreen />)
+    expect(view.UNSAFE_getByType(FlatList).props.data).toEqual([])
+  })
+
+  it('combines tag type and search with server-side favorites', async () => {
+    mockUseQuery.mockReturnValue({
+      data: [{ uuid: 't1', name: '题材' }],
+      isPending: false,
+      isError: false,
+      isRefetching: false,
+      refetch: mockTagTypesRefetch,
+    })
+    render(<TagsScreen />)
+    fireEvent.press(screen.getByRole('button', { name: '题材' }))
+    fireEvent.changeText(screen.getByLabelText('搜索标签'), '科幻')
+    fireEvent.press(screen.getByRole('button', { name: '仅看收藏' }))
+
+    const options = mockUseInfiniteQuery.mock.calls.at(-1)![0]
+    expect(options.queryKey.at(-1)).toEqual({ search: '科幻', tagTypeName: '题材', favoriteOnly: true })
+    const signal = new AbortController().signal
+    await options.queryFn({ pageParam: options.initialPageParam, signal })
+    expect(getTags).toHaveBeenLastCalledWith(expect.anything(), {
+      page: 1, search: '科幻', tagTypeName: '题材', favoriteUserUuid: 'user-1',
+    }, signal)
+  })
+
+  it('disables the favorites filter for a server without favorites support', () => {
+    mockFavoritesSupported = false
+    render(<MangasScreen />)
+    expect(screen.getByRole('button', { name: '仅看收藏' })).toBeDisabled()
+    expect(screen.getByText('升级服务器后可筛选收藏')).toBeOnTheScreen()
+    expect(mockUseInfiniteQuery.mock.calls.at(-1)![0].queryKey.at(-1)).not.toHaveProperty('favoriteOnly')
   })
 })
 

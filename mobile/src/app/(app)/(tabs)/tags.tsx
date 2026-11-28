@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons'
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
 import { router } from 'expo-router'
-import { useCallback, useMemo, useState } from 'react'
+import { useCallback, useMemo, useRef, useState } from 'react'
 import {
   ActivityIndicator,
   FlatList,
@@ -18,7 +18,9 @@ import { getAllTagTypes, getTags, nextTagPage, uniqueTags } from '@/api/tags'
 import type { Tag } from '@/api/types'
 import { PrimaryButton } from '@/components/PrimaryButton'
 import { TagRow } from '@/components/TagRow'
+import { FavoriteFilter } from '@/components/catalog/FavoriteFilter'
 import { useDebouncedValue } from '@/hooks/useDebouncedValue'
+import { useFavorites } from '@/hooks/useFavorites'
 import { useSession } from '@/session/SessionContext'
 import { colors } from '@/theme/colors'
 
@@ -26,6 +28,11 @@ export default function TagsScreen() {
   const { api, auth, serverUrl } = useSession()
   const [search, setSearch] = useState('')
   const [tagTypeName, setTagTypeName] = useState<string | undefined>()
+  const [favoriteOnly, setFavoriteOnly] = useState(false)
+  const listRef = useRef<FlatList<Tag>>(null)
+  const favorites = useFavorites()
+  const filteringFavorites = favoriteOnly && favorites.supported === true
+  const favoriteUserUuid = filteringFavorites ? auth?.user.uuid : undefined
   const debouncedSearch = useDebouncedValue(search.trim(), 350)
   const identity = [serverUrl, auth?.user.uuid]
 
@@ -35,19 +42,28 @@ export default function TagsScreen() {
     enabled: Boolean(api && auth && serverUrl),
   })
   const tagsQuery = useInfiniteQuery({
-    queryKey: ['tags', ...identity, { search: debouncedSearch, tagTypeName }],
+    queryKey: ['tags', ...identity, {
+      search: debouncedSearch,
+      tagTypeName,
+      ...(filteringFavorites ? { favoriteOnly: true } : {}),
+    }],
     queryFn: ({ pageParam, signal }) => getTags(api!, {
       page: pageParam,
       search: debouncedSearch,
       tagTypeName,
+      ...(favoriteUserUuid ? { favoriteUserUuid } : {}),
     }, signal),
     initialPageParam: 1,
     getNextPageParam: nextTagPage,
     enabled: Boolean(api && auth && serverUrl),
   })
 
-  const tags = useMemo(() => uniqueTags(tagsQuery.data?.pages ?? []), [tagsQuery.data])
-  const total = tagsQuery.data?.pages[0]?.total ?? 0
+  const loadedTags = useMemo(() => uniqueTags(tagsQuery.data?.pages ?? []), [tagsQuery.data])
+  const tags = filteringFavorites
+    ? loadedTags.filter(({ uuid }) => !favorites.isPendingRemoval('tag', uuid) &&
+        (!tagsQuery.isStale || favorites.isFavorite('tag', uuid)))
+    : loadedTags
+  const total = Math.max(0, (tagsQuery.data?.pages[0]?.total ?? 0) - (loadedTags.length - tags.length))
   const openTag = useCallback((tag: Tag) => {
     router.push({
       pathname: '/(app)/tag/[uuid]',
@@ -56,6 +72,7 @@ export default function TagsScreen() {
   }, [])
 
   const refresh = () => {
+    void favorites.refresh()
     void Promise.all([tagsQuery.refetch(), tagTypesQuery.refetch()])
   }
 
@@ -70,8 +87,10 @@ export default function TagsScreen() {
       ListEmptyComponent={(
         <TagListState
           error={tagsQuery.error}
+          favoriteOnly={filteringFavorites}
           filtered={Boolean(debouncedSearch || tagTypeName)}
           loading={tagsQuery.isPending}
+          offline={tagsQuery.fetchStatus === 'paused' && filteringFavorites && !tagsQuery.data}
           onRetry={() => { void tagsQuery.refetch() }}
         />
       )}
@@ -133,6 +152,13 @@ export default function TagsScreen() {
                 </Pressable>
               )
             : null}
+          <FavoriteFilter
+            active={filteringFavorites}
+            onToggle={() => {
+              listRef.current?.scrollToOffset({ offset: 0, animated: false })
+              setFavoriteOnly(current => !current)
+            }}
+          />
           <Text style={styles.count}>{total > 0 ? `共 ${total} 个标签` : '浏览标签'}</Text>
         </View>
       )}
@@ -149,6 +175,7 @@ export default function TagsScreen() {
           tintColor={colors.brand}
         />
       )}
+      ref={listRef}
       renderItem={({ item }) => <TagRow onPress={openTag} tag={item} />}
       style={styles.list}
       windowSize={8}
@@ -173,13 +200,25 @@ function TagListState({
   loading,
   error,
   filtered,
+  favoriteOnly,
+  offline,
   onRetry,
 }: {
   loading: boolean
   error: Error | null
   filtered: boolean
+  favoriteOnly: boolean
+  offline: boolean
   onRetry: () => void
 }) {
+  if (offline) {
+    return (
+      <View style={styles.state}>
+        <Ionicons color={colors.muted} name="cloud-offline-outline" size={42} />
+        <Text style={styles.stateTitle}>联网后可查看收藏</Text>
+      </View>
+    )
+  }
   if (loading) {
     return (
       <View style={styles.state}>
@@ -201,8 +240,12 @@ function TagListState({
   return (
     <View style={styles.state}>
       <Ionicons color={colors.muted} name="pricetags-outline" size={42} />
-      <Text style={styles.stateTitle}>{filtered ? '没有匹配的标签' : '服务器中还没有标签'}</Text>
-      <Text style={styles.stateMessage}>{filtered ? '调整关键词或类型后再试。' : '下拉即可重新加载。'}</Text>
+      <Text style={styles.stateTitle}>
+        {filtered ? '没有匹配的标签' : favoriteOnly ? '还没有收藏的标签' : '服务器中还没有标签'}
+      </Text>
+      <Text style={styles.stateMessage}>
+        {filtered ? '调整关键词或类型后再试。' : favoriteOnly ? '关闭筛选可浏览全部标签。' : '下拉即可重新加载。'}
+      </Text>
     </View>
   )
 }

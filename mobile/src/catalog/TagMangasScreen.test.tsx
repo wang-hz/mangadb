@@ -15,6 +15,10 @@ jest.mock('react-native-safe-area-context', () =>
 jest.mock('expo-image', () => ({ Image: () => null }))
 jest.mock('@/api/tags', () => ({ getMangasByTag: jest.fn(), getTag: jest.fn() }))
 jest.mock('@/hooks/useDebouncedValue', () => ({ useDebouncedValue: (value: string) => value }))
+const mockSetFavorite = jest.fn()
+jest.mock('@/hooks/useFavorites', () => ({
+  useFavorites: () => ({ isFavorite: () => false, setFavorite: mockSetFavorite, loaded: true }),
+}))
 jest.mock('@/hooks/useRecentReading', () => ({ useRecentReading: () => ({ allEntries: [] }) }))
 jest.mock('@/downloads/DownloadContext', () => ({ useDownloadManifest: () => null }))
 jest.mock('@/session/SessionContext', () => ({
@@ -28,6 +32,7 @@ jest.mock('@/session/SessionContext', () => ({
 const clients: QueryClient[] = []
 
 beforeEach(() => {
+  mockSetFavorite.mockResolvedValue(undefined)
   jest.mocked(getTag).mockResolvedValue({
     uuid: 't1', name: '测试标签', createAt: '', updateAt: '',
     tagType: { uuid: 'type1', name: '题材' },
@@ -36,6 +41,15 @@ beforeEach(() => {
     items: [manga(`${params.sortBy}-${params.sortOrder}-${params.page}`)],
     total: 2, page: params.page, limit: 1,
   }))
+})
+
+it('can favorite the tag from its detail header', async () => {
+  renderScreen()
+  await screen.findByText('updateAt-desc-1')
+  const favoriteButton = await screen.findByRole('button', { name: '收藏 测试标签' })
+  await act(async () => { fireEvent.press(favoriteButton) })
+  expect(mockSetFavorite).toHaveBeenCalledWith('tag', 't1', true)
+  expect(router.push).not.toHaveBeenCalled()
 })
 
 afterEach(() => {

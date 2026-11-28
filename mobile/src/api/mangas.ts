@@ -21,6 +21,7 @@ export interface MangaListParams {
   tagUuids?: readonly string[]
   publishYearFrom?: number
   publishYearTo?: number
+  favoriteUserUuid?: string
   sortBy: MangaSortBy
   sortOrder: SortOrder
 }
@@ -46,7 +47,12 @@ export async function getMangas(
   if (params.publishYearTo !== undefined) {
     query.set('publishYearTo', String(params.publishYearTo))
   }
-  const payload = await client.request<unknown>(`/api/mangadb/mangas?${query}`, { signal })
+  const favoriteUserUuid = params.favoriteUserUuid
+  if (favoriteUserUuid) query.set('favoriteOnly', 'true')
+  const payload = await client.request<unknown>(`/api/mangadb/mangas?${query}`, {
+    signal,
+    ...(favoriteUserUuid ? { headers: { 'X-MangaDB-User': favoriteUserUuid } } : {}),
+  })
   return normalizePageResult(payload, normalizeMangaSummary, '漫画')
 }
 

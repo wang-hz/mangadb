@@ -2,6 +2,7 @@ import { memo } from 'react'
 import { Ionicons } from '@expo/vector-icons'
 import { Pressable, StyleSheet, Text, View } from 'react-native'
 import type { Tag } from '@/api/types'
+import { FavoriteButton } from '@/components/FavoriteButton'
 import { colors } from '@/theme/colors'
 
 interface TagRowProps {
@@ -11,21 +12,24 @@ interface TagRowProps {
 
 export const TagRow = memo(function TagRow({ tag, onPress }: TagRowProps) {
   return (
-    <Pressable
-      accessibilityHint="打开此标签下的漫画列表"
-      accessibilityRole="button"
-      onPress={() => onPress(tag)}
-      style={({ pressed }) => [styles.row, pressed ? styles.pressed : null]}
-    >
-      <View style={styles.icon}>
-        <Ionicons color={colors.brand} name="pricetag" size={20} />
-      </View>
-      <View style={styles.text}>
-        <Text numberOfLines={1} style={styles.name}>{tag.name}</Text>
-        <Text numberOfLines={1} style={styles.type}>{tag.tagType.name}</Text>
-      </View>
-      <Ionicons color={colors.muted} name="chevron-forward" size={20} />
-    </Pressable>
+    <View style={styles.row}>
+      <Pressable
+        accessibilityHint="打开此标签下的漫画列表"
+        accessibilityRole="button"
+        onPress={() => onPress(tag)}
+        style={({ pressed }) => [styles.details, pressed ? styles.pressed : null]}
+      >
+        <View style={styles.icon}>
+          <Ionicons color={colors.brand} name="pricetag" size={20} />
+        </View>
+        <View style={styles.text}>
+          <Text numberOfLines={1} style={styles.name}>{tag.name}</Text>
+          <Text numberOfLines={1} style={styles.type}>{tag.tagType.name}</Text>
+        </View>
+        <Ionicons color={colors.muted} name="chevron-forward" size={20} />
+      </Pressable>
+      <FavoriteButton kind="tag" name={tag.name} uuid={tag.uuid} />
+    </View>
   )
 })
 
@@ -34,13 +38,20 @@ const styles = StyleSheet.create({
     minHeight: 70,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 12,
-    paddingHorizontal: 15,
-    paddingVertical: 10,
+    paddingRight: 7,
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: colors.border,
     borderRadius: 12,
     backgroundColor: colors.surface,
+  },
+  details: {
+    minHeight: 70,
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    paddingLeft: 15,
+    paddingVertical: 10,
   },
   pressed: {
     opacity: 0.72,

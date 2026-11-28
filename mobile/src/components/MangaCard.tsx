@@ -4,6 +4,7 @@ import { Ionicons } from '@expo/vector-icons'
 import { Pressable, StyleSheet, Text, View } from 'react-native'
 import type { MangaSummary } from '@/api/types'
 import type { ApiClient } from '@/api/client'
+import { FavoriteButton } from '@/components/FavoriteButton'
 import { useDownloadManifest } from '@/downloads/DownloadContext'
 import { mangaPageImageSource } from '@/media/images'
 import { colors } from '@/theme/colors'
@@ -17,7 +18,6 @@ interface MangaCardProps {
   width: number
   onPress?: (uuid: string) => void
   progress?: Pick<ReadingProgressEntry, 'pageCount' | 'pageIndex' | 'state'> | null
-  favorite?: boolean
 }
 
 export const MangaCard = memo(function MangaCard({
@@ -28,7 +28,6 @@ export const MangaCard = memo(function MangaCard({
   width,
   onPress,
   progress,
-  favorite = false,
 }: MangaCardProps) {
   const download = useDownloadManifest(manga.uuid)
   const [imageFailed, setImageFailed] = useState(false)
@@ -60,80 +59,81 @@ export const MangaCard = memo(function MangaCard({
   useEffect(() => setImageFailed(false), [imageSource.cacheKey])
 
   return (
-    <Pressable
-      accessibilityHint="打开漫画详情"
-      accessibilityRole="button"
-      disabled={!onPress}
-      onPress={() => onPress?.(manga.uuid)}
-      style={({ pressed }) => [styles.card, { width }, pressed && onPress ? styles.pressed : null]}
-    >
-      <View style={styles.coverContainer}>
-        {favorite
-          ? (
-              <View accessibilityLabel="已收藏" style={styles.favoriteBadge}>
-                <Ionicons color="#ffffff" name="heart" size={14} />
-              </View>
-            )
-          : null}
-        {downloadBadge
-          ? (
-              <View style={[
-                styles.downloadBadge,
-                download?.state === 'failed' ? styles.downloadBadgeError : null,
-              ]}>
-                <Ionicons color="#ffffff" name="download" size={12} />
-                <Text style={styles.downloadBadgeText}>{downloadBadge}</Text>
-              </View>
-            )
-          : null}
-        {!imageFailed
-          ? (
-              <Image
-                cachePolicy="memory-disk"
-                contentFit="cover"
-                onError={() => setImageFailed(true)}
-                recyclingKey={`${manga.uuid}:${coverIndex}:${manga.updateAt}`}
-                source={imageSource}
-                style={styles.cover}
-                transition={160}
-              />
-            )
-          : (
-              <View style={styles.coverFallback}>
-                <Ionicons color={colors.muted} name="image-outline" size={34} />
-                <Text style={styles.coverFallbackText}>暂无封面</Text>
-              </View>
-            )}
-      </View>
-      <View style={styles.details}>
-        <Text numberOfLines={2} style={styles.title}>{manga.displayTitle || manga.originalTitle}</Text>
-        {manga.originalTitle && manga.originalTitle !== manga.displayTitle
-          ? <Text numberOfLines={1} style={styles.originalTitle}>{manga.originalTitle}</Text>
-          : null}
-        <View style={styles.readingState}>
-          <Ionicons
-            color={progress?.state === 'completed' ? '#15803d' : colors.muted}
-            name={progress?.state === 'completed'
-              ? 'checkmark-circle'
-              : progress
-                ? 'book-outline'
-                : 'ellipse-outline'}
-            size={14}
-          />
-          <Text style={[
-            styles.readingStateText,
-            progress?.state === 'completed' ? styles.readingCompletedText : null,
-          ]}>
-            {progress?.state === 'completed'
-              ? '已完成'
-              : progress
-                ? `阅读中 · ${progressPercent}%`
-                : '未开始'}
-          </Text>
+    <View style={[styles.card, { width }]}>
+      <Pressable
+        accessibilityHint="打开漫画详情"
+        accessibilityRole="button"
+        disabled={!onPress}
+        onPress={() => onPress?.(manga.uuid)}
+        style={({ pressed }) => pressed && onPress ? styles.pressed : null}
+      >
+        <View style={styles.coverContainer}>
+          {downloadBadge
+            ? (
+                <View style={[
+                  styles.downloadBadge,
+                  download?.state === 'failed' ? styles.downloadBadgeError : null,
+                ]}>
+                  <Ionicons color="#ffffff" name="download" size={12} />
+                  <Text style={styles.downloadBadgeText}>{downloadBadge}</Text>
+                </View>
+              )
+            : null}
+          {!imageFailed
+            ? (
+                <Image
+                  cachePolicy="memory-disk"
+                  contentFit="cover"
+                  onError={() => setImageFailed(true)}
+                  recyclingKey={`${manga.uuid}:${coverIndex}:${manga.updateAt}`}
+                  source={imageSource}
+                  style={styles.cover}
+                  transition={160}
+                />
+              )
+            : (
+                <View style={styles.coverFallback}>
+                  <Ionicons color={colors.muted} name="image-outline" size={34} />
+                  <Text style={styles.coverFallbackText}>暂无封面</Text>
+                </View>
+              )}
         </View>
-        <Text style={styles.date}>{displayDate(manga.publishDate)}</Text>
-      </View>
-    </Pressable>
+        <View style={styles.details}>
+          <Text numberOfLines={2} style={styles.title}>{manga.displayTitle || manga.originalTitle}</Text>
+          {manga.originalTitle && manga.originalTitle !== manga.displayTitle
+            ? <Text numberOfLines={1} style={styles.originalTitle}>{manga.originalTitle}</Text>
+            : null}
+          <View style={styles.readingState}>
+            <Ionicons
+              color={progress?.state === 'completed' ? '#15803d' : colors.muted}
+              name={progress?.state === 'completed'
+                ? 'checkmark-circle'
+                : progress
+                  ? 'book-outline'
+                  : 'ellipse-outline'}
+              size={14}
+            />
+            <Text style={[
+              styles.readingStateText,
+              progress?.state === 'completed' ? styles.readingCompletedText : null,
+            ]}>
+              {progress?.state === 'completed'
+                ? '已完成'
+                : progress
+                  ? `阅读中 · ${progressPercent}%`
+                  : '未开始'}
+            </Text>
+          </View>
+          <Text style={styles.date}>{displayDate(manga.publishDate)}</Text>
+        </View>
+      </Pressable>
+      <FavoriteButton
+        kind="manga"
+        name={manga.displayTitle || manga.originalTitle}
+        uuid={manga.uuid}
+        variant="cover"
+      />
+    </View>
   )
 })
 
@@ -171,18 +171,6 @@ const styles = StyleSheet.create({
     paddingVertical: 4,
     borderRadius: 999,
     backgroundColor: 'rgba(0,0,0,0.76)',
-  },
-  favoriteBadge: {
-    position: 'absolute',
-    zIndex: 1,
-    top: 7,
-    left: 7,
-    width: 28,
-    height: 28,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: 14,
-    backgroundColor: 'rgba(190,24,93,0.9)',
   },
   downloadBadgeError: {
     backgroundColor: 'rgba(185,28,28,0.9)',

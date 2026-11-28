@@ -4,9 +4,10 @@
 
 - Title search and sorting are part of the manga library's server query and its
   paginated React Query key.
-- The manga library has no filter controls. Previously saved tags, publication
-  years, reading-state, favorite, and download filters are ignored, both in
-  server requests and when displaying loaded pages.
+- The manga library and tag list each have a favorites filter that the server
+  applies before pagination. The filter combines with search and sort, plus
+  tag type on the tag list. Its selection starts off on a new screen visit.
+- Legacy saved catalog filter fields are ignored.
 - Reading progress, favorites, and download state remain visible on manga cards.
 - Stable manga UUIDs are used to deduplicate shifting offset pages.
 - Tag details use the same sort controls as the manga library: recently updated,
@@ -18,15 +19,15 @@
 ## Persistence and privacy
 
 The last library search and sort state is stored per normalized server URL and
-user UUID using the existing catalog storage format. Legacy filter fields may
-remain stored but do not affect the manga library. Favorites use a separate
-identity-scoped local set. Neither value is sent to another server or exposed to
-another signed-in account.
+user UUID using the existing catalog storage format. The mobile favorites
+snapshot and pending changes are stored separately by the same identity. The
+authenticated server shares favorites with clients signed in to that identity.
 
-Favorites are intentionally local-only for this release. They should be
-included if a future encrypted local backup/export format is introduced. A
-future cross-device favorite API requires authenticated ownership, migration of
-the local set, and an explicit conflict rule before replacing this storage.
+Favorites changed offline are saved and sent after reconnecting. When two
+devices change the same item, the server keeps the operation with the later
+timestamp and uses the operation UUID for ties. Existing mobile manga favorites
+are imported on upgrade. The import adds only entries without a server record, so
+an old device cannot restore a favorite canceled elsewhere.
 
 ## Recent searches
 
