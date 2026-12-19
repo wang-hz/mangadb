@@ -1,3 +1,4 @@
+import { DEFAULT_READER_PREFERENCES } from '@/storage/readerPreferences'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native'
 import { useQuery } from '@tanstack/react-query'
 import { router, useLocalSearchParams } from 'expo-router'
@@ -81,15 +82,7 @@ describe('ReaderScreen offline launch', () => {
     })
     jest.mocked(useReaderPreferences).mockReturnValue({
       status: 'ready',
-      preferences: {
-        defaultMode: 'paged',
-        pagedDirection: 'ltr',
-        pagedFit: 'contain',
-        scrollGap: 0,
-        keepAwake: false,
-        controlsAutoHideMs: 3000,
-        doubleTapZoomScale: 2,
-      },
+      preferences: DEFAULT_READER_PREFERENCES,
       updatePreferences: jest.fn(),
     })
     jest.mocked(useQuery).mockReturnValue({

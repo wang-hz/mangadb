@@ -27,7 +27,7 @@ describe('reader preferences storage', () => {
     }
     jest.mocked(AsyncStorage.getItem).mockResolvedValue(JSON.stringify(preferences))
 
-    await expect(loadReaderPreferences()).resolves.toEqual(preferences)
+    await expect(loadReaderPreferences()).resolves.toEqual({ ...DEFAULT_READER_PREFERENCES, ...preferences })
   })
 
   it('discards a saved brightness level while preserving the remaining preferences', async () => {

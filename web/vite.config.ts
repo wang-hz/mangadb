@@ -68,6 +68,7 @@ export default defineConfig({
     }),
   ],
   server: {
+    fs: { allow: ['.', '../shared'] },
     proxy: {
       '/api': 'http://localhost:3000',
     },

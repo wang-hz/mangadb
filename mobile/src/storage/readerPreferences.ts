@@ -1,30 +1,22 @@
 import AsyncStorage from '@react-native-async-storage/async-storage'
-import type { ReaderMode } from '@/utils/reader'
+import { DEFAULT_LAYOUT, normalizeLayout, type ReaderPreferences as LayoutPreferences } from '@/utils/readerLayout'
+
+export type { PagedDirection, PagedFit, ScrollGap } from '@/utils/readerLayout'
 
 const READER_PREFERENCES_KEY = 'mangadb.readerPreferences.v1'
 let writeQueue: Promise<void> = Promise.resolve()
 
-export type PagedDirection = 'ltr' | 'rtl'
-export type PagedFit = 'contain' | 'cover'
-export type ScrollGap = 0 | 8 | 16
 export type ControlsAutoHideMs = 3000 | 5000 | null
 export type DoubleTapZoomScale = 2 | 3 | null
 
-export interface ReaderPreferences {
-  defaultMode: ReaderMode
-  pagedDirection: PagedDirection
-  pagedFit: PagedFit
-  scrollGap: ScrollGap
+export interface ReaderPreferences extends LayoutPreferences {
   controlsAutoHideMs: ControlsAutoHideMs
   keepAwake: boolean
   doubleTapZoomScale: DoubleTapZoomScale
 }
 
 export const DEFAULT_READER_PREFERENCES: ReaderPreferences = {
-  defaultMode: 'paged',
-  pagedDirection: 'ltr',
-  pagedFit: 'contain',
-  scrollGap: 0,
+  ...DEFAULT_LAYOUT,
   controlsAutoHideMs: 3000,
   keepAwake: false,
   doubleTapZoomScale: 2,
@@ -60,18 +52,7 @@ function normalizeReaderPreferences(value: unknown): ReaderPreferences {
   }
   const stored = value as Partial<ReaderPreferences>
   return {
-    defaultMode: stored.defaultMode === 'paged' || stored.defaultMode === 'scroll'
-      ? stored.defaultMode
-      : DEFAULT_READER_PREFERENCES.defaultMode,
-    pagedDirection: stored.pagedDirection === 'ltr' || stored.pagedDirection === 'rtl'
-      ? stored.pagedDirection
-      : DEFAULT_READER_PREFERENCES.pagedDirection,
-    pagedFit: stored.pagedFit === 'contain' || stored.pagedFit === 'cover'
-      ? stored.pagedFit
-      : DEFAULT_READER_PREFERENCES.pagedFit,
-    scrollGap: stored.scrollGap === 0 || stored.scrollGap === 8 || stored.scrollGap === 16
-      ? stored.scrollGap
-      : DEFAULT_READER_PREFERENCES.scrollGap,
+    ...normalizeLayout(stored),
     controlsAutoHideMs: stored.controlsAutoHideMs === 3000 ||
       stored.controlsAutoHideMs === 5000 || stored.controlsAutoHideMs === null
       ? stored.controlsAutoHideMs
