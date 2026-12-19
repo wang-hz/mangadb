@@ -4,17 +4,17 @@ import type { Manga } from '../types'
 import { useProgress } from './ProgressProvider'
 import { clampReaderPage, resolveReaderPosition } from './reader'
 
-export function useReaderProgress(manga: Manga | null) {
+export function useReaderProgress(manga: Manga | null, defaultMode: 'paged' | 'scroll') {
   const { store, sync } = useProgress()
   const [params, setParams] = useSearchParams()
   const { uuid } = useParams()
-  const initialParams = useRef({ uuid, params })
-  if (initialParams.current.uuid !== uuid) initialParams.current = { uuid, params }
+  const initialParams = useRef({ uuid, params, defaultMode })
+  if (initialParams.current.uuid !== uuid) initialParams.current = { uuid, params, defaultMode }
   const [readingRun, setReadingRun] = useState(0)
   const [restored, setRestored] = useState<{ uuid: string; page: number; mode: 'flip' | 'scroll'; completed: boolean } | null>(null)
   const [error, setError] = useState(false)
   const latest = useRef(restored)
-  if (!latest.current || latest.current.uuid !== restored?.uuid) latest.current = restored
+  const confirmed = useRef(restored)
   const ready = Boolean(manga && restored?.uuid === manga.uuid)
 
   useEffect(() => {
@@ -28,10 +28,11 @@ export function useReaderProgress(manga: Manga | null) {
       const state = await store.read()
       if (!active) return
       const saved = state.records[manga.uuid]
-      const position = resolveReaderPosition(initialParams.current.params, saved, manga.pages.length)
+      const position = resolveReaderPosition(initialParams.current.params, saved, manga.pages.length, initialParams.current.defaultMode)
       const completed = manga.pages.length > 0 && position.page === manga.pages.length - 1
       const next = { uuid: manga.uuid, ...position, completed }
       latest.current = next
+      confirmed.current = next
       setRestored(next)
       // Opening a manga counts as a reading visit, and unhides it from recent.
       await store.write(manga, manga.pages.length, {
@@ -40,7 +41,12 @@ export function useReaderProgress(manga: Manga | null) {
       })
     }
     void restore().catch(() => { if (active) setError(true) })
-    return () => { active = false; clearTimeout(timer!); void sync(true) }
+    return () => {
+      active = false
+      latest.current = null
+      clearTimeout(timer!)
+      void sync(true)
+    }
   }, [manga?.uuid, store, sync])
 
   const change = useCallback((page: number, mode: 'flip' | 'scroll', restart = false) => {
@@ -51,19 +57,28 @@ export function useReaderProgress(manga: Manga | null) {
     const completed = !restart && manga.pages.length > 0 && clamped === manga.pages.length - 1
       && (previous.page !== clamped || previous.completed)
     const next = { uuid: manga.uuid, page: clamped, mode, completed }
+    // Respond immediately to swipes and mode changes. Publish the URL only
+    // after IndexedDB has committed the position and pending sync operation.
     latest.current = next
+    setRestored(next)
+    if (restart) setReadingRun(value => value + 1)
     void store.write(manga, manga.pages.length, {
       pageIndex: clamped, mode: mode === 'flip' ? 'paged' : 'scroll', state: completed ? 'completed' : 'reading',
     }).then(() => {
+      if (latest.current?.uuid !== next.uuid) return
+      confirmed.current = next
       if (latest.current !== next) return
-      setRestored(next)
-      if (restart) setReadingRun(value => value + 1)
       setParams(previous => {
         previous.set('page', String(clamped)); previous.set('mode', mode)
         return previous
       }, { replace: true })
       setError(false)
-    }).catch(() => { if (latest.current === next) setError(true) })
+    }).catch(() => {
+      if (latest.current !== next) return
+      latest.current = confirmed.current
+      setRestored(confirmed.current)
+      setError(true)
+    })
   }, [manga, store, setParams])
   return {
     readingRun, ready, error, mode: restored?.mode ?? 'flip', currentPage: restored?.page ?? 0,
