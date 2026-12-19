@@ -26,6 +26,7 @@ it('keeps device choices between visits and reports failed writes without replac
   assert.deepEqual(loadReaderPreferences(), DEFAULT_LAYOUT)
   const layout: ReaderPreferences = {
     ...DEFAULT_LAYOUT, defaultMode: 'scroll', scrollAxis: 'horizontal', scrollDirection: 'rtl',
+    pageAnimation: 'reveal', pageAnimationDuration: 400,
     scrollSize: 'wide', scrollGap: 8, pagedAxis: 'vertical', pagedLayout: 'double', firstPageAlone: false,
   }
   saveReaderPreferences(layout)

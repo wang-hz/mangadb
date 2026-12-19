@@ -4,6 +4,10 @@ export type ReadingAxis = 'horizontal' | 'vertical'
 export type PagedDirection = 'ltr' | 'rtl'
 export type PagedFit = 'contain' | 'cover'
 export type ScrollGap = 0 | 8 | 16
+export const PAGE_ANIMATIONS = ['none', 'slide', 'cover', 'reveal', 'fade'] as const
+export const PAGE_ANIMATION_DURATIONS = [150, 250, 400] as const
+export type PageAnimation = typeof PAGE_ANIMATIONS[number]
+export type PageAnimationDuration = typeof PAGE_ANIMATION_DURATIONS[number]
 
 export interface ReaderPreferences {
   defaultMode: ReaderMode
@@ -12,6 +16,8 @@ export interface ReaderPreferences {
   pagedLayout: 'single' | 'double' | 'auto'
   firstPageAlone: boolean
   pagedFit: PagedFit
+  pageAnimation: PageAnimation
+  pageAnimationDuration: PageAnimationDuration
   scrollAxis: ReadingAxis
   scrollDirection: PagedDirection
   scrollSize: 'default' | 'narrow' | 'wide' | 'full'
@@ -25,6 +31,8 @@ export const DEFAULT_LAYOUT: ReaderPreferences = {
   pagedLayout: 'single',
   firstPageAlone: true,
   pagedFit: 'contain',
+  pageAnimation: 'slide',
+  pageAnimationDuration: 250,
   scrollAxis: 'vertical',
   scrollDirection: 'ltr',
   scrollSize: 'default',
@@ -41,6 +49,9 @@ export function normalizeLayout(value: unknown): ReaderPreferences {
     pagedLayout: stored.pagedLayout === 'double' || stored.pagedLayout === 'auto' ? stored.pagedLayout : 'single',
     firstPageAlone: stored.firstPageAlone !== false,
     pagedFit: stored.pagedFit === 'cover' ? 'cover' : 'contain',
+    pageAnimation: PAGE_ANIMATIONS.find(effect => effect === stored.pageAnimation) ?? DEFAULT_LAYOUT.pageAnimation,
+    pageAnimationDuration: PAGE_ANIMATION_DURATIONS.find(ms => ms === stored.pageAnimationDuration)
+      ?? DEFAULT_LAYOUT.pageAnimationDuration,
     scrollAxis: stored.scrollAxis === 'horizontal' ? 'horizontal' : 'vertical',
     scrollDirection: stored.scrollDirection === 'rtl' ? 'rtl' : 'ltr',
     scrollSize: stored.scrollSize === 'narrow' || stored.scrollSize === 'wide' || stored.scrollSize === 'full'
@@ -89,4 +100,38 @@ export function scrollImageSize(available: number, defaultLimit: number, preset:
   if (preset === 'full') return available
   const factor = preset === 'narrow' ? 0.8 : preset === 'wide' ? 1.25 : 1
   return Math.min(available, defaultLimit * factor)
+}
+
+// Called both from the browser and on the native animation thread. Distance
+// and velocity are signed along the same axis, in layout units and units/s.
+export function shouldTurn(distance: number, velocity: number, extent: number) {
+  'worklet'
+  const travel = Math.abs(distance)
+  return extent > 0 && (travel >= extent * 0.25 ||
+    (travel >= 24 && Math.sign(distance) * velocity >= 600))
+}
+
+export function settleDuration(duration: number, remaining: number) {
+  'worklet'
+  return Math.round(duration * Math.min(1, Math.max(0, remaining)))
+}
+
+// One unit of offset is one whole spread. Positive entrySide means the
+// destination enters from the right or bottom, independent of reading order.
+export function turnFrame(effect: PageAnimation, progress: number, entrySide: 1 | -1, incoming: boolean) {
+  'worklet'
+  const p = Math.min(1, Math.max(0, progress))
+  const onTop = effect === 'reveal' ? !incoming : incoming
+  const edge = onTop && (effect === 'cover' || effect === 'reveal')
+  const moves = edge || effect === 'slide'
+  // Fade an opaque destination over an opaque base to avoid a dark midpoint.
+  let opacity = 1
+  if (effect === 'fade' && incoming) opacity = p
+  if (effect === 'none') opacity = (p === 1) === incoming ? 1 : 0
+  return {
+    offset: moves ? entrySide * (Number(incoming) - p) : 0,
+    opacity,
+    layer: onTop ? 2 : 1,
+    shadow: edge ? 0.38 : 0,
+  }
 }

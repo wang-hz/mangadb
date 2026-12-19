@@ -30,6 +30,14 @@ describe('reader preferences storage', () => {
     await expect(loadReaderPreferences()).resolves.toEqual({ ...DEFAULT_READER_PREFERENCES, ...preferences })
   })
 
+  it('remembers the selected speed even when page animation is disabled', async () => {
+    const preferences = { ...DEFAULT_READER_PREFERENCES, pageAnimation: 'none' as const, pageAnimationDuration: 400 as const }
+    await saveReaderPreferences(preferences)
+    const stored = jest.mocked(AsyncStorage.setItem).mock.calls[0]?.[1]
+    jest.mocked(AsyncStorage.getItem).mockResolvedValue(stored ?? null)
+    await expect(loadReaderPreferences()).resolves.toEqual(preferences)
+  })
+
   it('discards a saved brightness level while preserving the remaining preferences', async () => {
     const preferences = {
       ...DEFAULT_READER_PREFERENCES,
