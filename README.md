@@ -9,7 +9,7 @@ A self-hosted manga library server with a web UI and OPDS feed support.
 - Browse and manage your manga collection through a web interface
 - Reading progress, completion and recent reading synchronize across web, Android and iOS, with offline saves and automatic reconnect merging
 - Manga and tag favorites synchronize across web, Android and iOS. The manga and tag lists can show only favorites.
-- Online reader with flip and scroll modes; set the cover from within the reader; touch swipe gestures on mobile
+- Horizontal and vertical paging, two-page spreads and continuous scrolling on the web, Android and iOS
 - Tag-based organization with customizable tag types; inline tag editing on the detail page
 - Batch operations: set publish date or add a tag across all mangas in a tag
 - **Bulk import**: drag-and-drop ZIP/CBZ archives or image folders; filenames are auto-parsed for title, group, artist, event, parody, publish date, and tags
@@ -58,6 +58,18 @@ npm run web:dev
 ```
 
 The server runs at `http://localhost:3000` by default. On first launch you will be redirected to a setup page to create the initial admin account.
+
+## Reader settings
+
+Open the gear in the web reader or the sliders in the app. The app also offers the same options under **设置 → 阅读设置**.
+
+- **Horizontal or vertical paging** supports single pages, two-page spreads and automatic pairing in landscape. Keep the first image separate for covers, or switch it off to pair pages 1 and 2. Use **Fit to screen** for the full image or **Fill screen** to crop it to the available space.
+- **Vertical or horizontal scrolling** lets you set the image width or height and the space between pages. In the web reader, a mouse wheel also moves the horizontal strip.
+- For right-to-left manga, choose **Right to left** in either horizontal mode. Vertical paging always advances downwards and lets you choose the order within each pair.
+
+The server syncs the original page number and whether you were paging or scrolling. Each browser or app remembers its own layout and direction, so a desktop spread can reopen on the same page in single-page mode on your phone.
+
+[Web settings](docs/reader/web-settings.png) · [Two-page view](docs/reader/web-spread.png)
 
 ## Expo Mobile App
 

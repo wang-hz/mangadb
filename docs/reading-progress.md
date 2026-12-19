@@ -5,6 +5,22 @@ reading/completed state and recent-reading visibility for the same user on the
 same MangaDB server. Downloads, zoom, brightness and reader preferences remain
 device-local. OPDS clients do not participate in this protocol.
 
+Horizontal and vertical paging both send `paged`. Both continuous directions send
+`scroll`. The web URL keeps `mode=flip` or `mode=scroll`. Direction, axis, pairing,
+image size and spacing are local preferences. New books start in the device's
+default mode unless an explicit route overrides it.
+
+A turn to a two-page spread saves its first logical page, except that turning
+to the final spread saves the final page and completes the book. Jumping to an
+exact page, restoring progress, rotating the screen or changing the layout
+preserves the source index, even when a second page appears beside it. From
+the penultimate page in an already visible final pair, the next button can
+still advance to the last page.
+
+The same test book is shown on [page 2 in the previous web reader](reader/web-before.png)
+and [pages 2–3 in the new two-page view](reader/web-spread.png). Both positions
+use `pageIndex: 1`.
+
 ## Upgrade
 
 Apply the new migration before deploying the API and clients:

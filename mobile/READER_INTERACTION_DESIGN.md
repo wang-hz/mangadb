@@ -1,25 +1,47 @@
 # Reader Interaction Decisions
 
+## Reading options
+
+The reader sheet and the settings screen share a two-by-two mode selector.
+Horizontal paging, vertical paging, vertical scrolling and horizontal scrolling
+are combinations of the synced reading mode and the local axis for that mode.
+Each mode remembers its axis and its horizontal reading direction. Older
+preferences keep their saved values and default to horizontal paging and
+vertical scrolling. Settings changes apply immediately and roll back on failure.
+
+- Paging defaults to a single image. Automatic pairing shows two images when
+  the window is wider than it is tall. The first image has its own screen by
+  default. Any unpaired image is centered. Vertical turns advance downwards,
+  with the selected page order applied inside each pair.
+- Tap the outer 32% along the paging axis to turn, or the center to toggle
+  controls. Zooming either page locks gesture navigation until all images
+  return to fit. A deliberate jump resets zoom.
+- Vertical strips use the available width and horizontal strips use the available
+  height. The app caps the default at 900 points, narrow at 720 and wide at
+  1125. Full uses the entire available dimension. Gaps are 0, 8 or 16 points.
+- Exact jumps and layout changes retain the selected original page. A turn
+  saves the first logical page in the new spread, or the last source page for
+  the final spread. See [reading progress](../docs/reading-progress.md).
+
 ## Floating reading controls
 
-- Both modes share a dark floating header and bottom panel inside the safe area.
-  The bottom panel holds progress, numeric page jump, thumbnails, and mode selection.
+- All four options share a dark floating header and bottom panel inside the safe area.
+  The bottom panel holds progress, numeric page jump and thumbnails. The top bar opens settings.
   Paged mode also exposes previous/next buttons; controls have 44-point touch targets.
 - The panel scrolls vertically when space is limited, including at the last page.
   Reader settings and page jump use the same dark palette. Settings show the current
   reading mode; selecting a mode there also updates the saved device default, with
   rollback to the prior active mode if saving fails.
-- Thumbnails are collapsed on entry. Opening them centers the current page in a
-  virtualized horizontal list. Selecting a thumbnail jumps through the reader's
-  existing navigation path, resets zoom, and leaves the list open.
-- Paged RTL reverses thumbnails and the progress track while retaining logical
-  page indices for storage and accessibility. Scrolling uses increasing page order.
+- The virtualized thumbnail strip centers the current page. Selecting a thumbnail
+  jumps through the reader's existing navigation path and resets zoom.
+- Horizontal RTL reverses thumbnails and the progress track while retaining
+  logical page indices for storage and accessibility. Both vertical modes use
+  increasing page order.
 - Online thumbnails use the authenticated `thumb=1` endpoint and existing cache
   identity. Downloads use local files, never a network fallback. Failed or missing
   thumbnails retain a selectable page-number placeholder.
-- Expanding thumbnails or interacting with progress pauses auto-hide. Closing the
-  list restarts the configured timeout. Settings, mode changes, viewport epochs,
-  and backgrounding dismiss thumbnails. The expanded state is not persisted.
+- Interacting with thumbnails or progress pauses auto-hide. Releasing the control
+  restarts the configured timeout.
 
 ## Image gestures
 
@@ -36,14 +58,6 @@
   reduced motion.
 - Custom touch gestures are disabled while a screen reader is active. Labeled
   image actions and the reader's existing navigation controls remain available.
-
-## Reading brightness
-
-The app offers an opt-in, reader-only dimmer with system, soft, and night
-levels. It overlays only manga pages, keeps controls legible, and does not
-request brightness permission or change the device's system brightness. This
-avoids leaving the device at an unexpected brightness after a crash or forced
-termination.
 
 ## Android volume-key paging
 
@@ -63,16 +77,14 @@ implementation is selected and physical Android testing covers:
 
 ## Completion and navigation
 
-- In both reading modes, iOS back navigation uses the native left-edge gesture.
+- In every reading mode, iOS back navigation uses the native left-edge gesture.
   Full-screen back gestures are explicitly disabled for the reader, including
   on iOS 26, to avoid accidental exits while reading or scrolling.
-- Reaching the last active page automatically saves completion in both reading
-  modes. Rendering a virtualized footer alone does not complete a manga.
-- Completion waits for earlier position writes. Rereading waits for an ongoing
-  completion write, then saves page zero with `reading` state before remounting
-  the page list. A one-page reread stays in progress for that reading visit.
-- The completion panel offers, in order, `从头重读`, `返回漫画`, and `返回列表`.
-  Failed saves remain visible and return actions retry before navigating.
+- Reaching the last active page automatically saves completion after pending
+  position writes. Restoring a page that shares a screen with the final page
+  leaves the position unchanged.
+- The information sheet offers `返回漫画` and `返回列表`. Both actions save the
+  active page before leaving and allow a retry if the save fails.
 - `返回漫画` pops to the adjacent current-manga detail, or replaces a directly
   opened reader with that detail. `返回列表` pops both the reader and adjacent
   detail to preserve the original list's state. A reader opened directly from
