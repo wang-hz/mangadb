@@ -21,7 +21,8 @@ function renderControls(patch: Partial<React.ComponentProps<typeof ReaderControl
   const props = {
     manga, api: new ApiClient('https://example.com', { token: 'token' }),
     serverUrl: 'https://example.com', userUuid: 'user-1',
-    mode: 'paged' as const, direction: 'ltr' as const, pageIndex: 1,
+    paging: { pages: [1], previous: 0, next: 2, vertical: false },
+    direction: 'ltr' as const, pageIndex: 1,
     onBack: jest.fn(), onOpenInfo: jest.fn(), onOpenSettings: jest.fn(),
     onJump: jest.fn(), onInteractionChange: jest.fn(), ...patch,
   }
@@ -81,24 +82,28 @@ describe('ReaderControls', () => {
   })
 
   it('disables page arrows for a single page and omits them in scrolling mode', () => {
-    const single = renderControls({ pageIndex: 0, manga: { ...manga, pages: ['0.jpg'] } })
+    const single = renderControls({
+      pageIndex: 0,
+      manga: { ...manga, pages: ['0.jpg'] },
+      paging: { pages: [0], previous: undefined, next: undefined, vertical: false },
+    })
     expect(screen.getByLabelText('上一页')).toBeDisabled()
     expect(screen.getByLabelText('下一页')).toBeDisabled()
     single.unmount()
 
-    renderControls({ mode: 'scroll' })
+    renderControls({ paging: undefined })
     expect(screen.queryByLabelText('上一页')).toBeNull()
     expect(screen.queryByLabelText('下一页')).toBeNull()
     expect(screen.getByLabelText('跳转页码')).toBeOnTheScreen()
   })
 
-  it('uses RTL previews only for paged reading', () => {
+  it('uses RTL previews in either horizontal mode', () => {
     const paged = renderControls({ direction: 'rtl' })
     expect(screen.UNSAFE_getByType(FlatList).props.data).toEqual([3, 2, 1, 0])
     paged.unmount()
 
-    renderControls({ mode: 'scroll', direction: 'rtl' })
-    expect(screen.UNSAFE_getByType(FlatList).props.data).toEqual([0, 1, 2, 3])
+    renderControls({ paging: undefined, direction: 'rtl' })
+    expect(screen.UNSAFE_getByType(FlatList).props.data).toEqual([3, 2, 1, 0])
   })
 
   it('keeps the interaction lock until both thumbnails and page controls finish', () => {

@@ -8,12 +8,13 @@ interface ReaderProgressControlsProps {
   direction?: PagedDirection
   pageIndex: number
   pageCount: number
+  spread?: readonly number[]
   onJump: (pageIndex: number) => void
   onInteractionChange: (interacting: boolean) => void
 }
 
 export function ReaderProgressControls({
-  pageIndex, pageCount, onJump, onInteractionChange, direction = 'ltr',
+  pageIndex, pageCount, spread, onJump, onInteractionChange, direction = 'ltr',
 }: ReaderProgressControlsProps) {
   const [preview, setPreview] = useState<number | null>(null)
   const [jumpVisible, setJumpVisible] = useState(false)
@@ -24,6 +25,10 @@ export function ReaderProgressControls({
   interactionRef.current = onInteractionChange
   const disabled = pageCount <= 1
   const shownPage = clampPageIndex(preview ?? pageIndex, pageCount)
+  const paired = spread?.length === 2
+  const pageLabel = paired && preview === null
+    ? spread.map(index => index + 1).join('–')
+    : String(shownPage + 1)
   const progress = pageCount > 1 ? shownPage / (pageCount - 1) : 0
   const fraction = direction === 'rtl' ? 1 - progress : progress
 
@@ -68,7 +73,7 @@ export function ReaderProgressControls({
         accessibilityLabel="阅读进度"
         accessibilityRole="adjustable"
         accessibilityState={{ disabled }}
-        accessibilityValue={{ min: 1, max: Math.max(1, pageCount), now: shownPage + 1, text: `第 ${shownPage + 1} 页，共 ${pageCount} 页` }}
+        accessibilityValue={{ min: 1, max: Math.max(1, pageCount), now: shownPage + 1, text: `第 ${pageLabel} 页，共 ${pageCount} 页` }}
         accessibilityActions={disabled ? [] : [{ name: 'increment', label: '下一页' }, { name: 'decrement', label: '上一页' }]}
         onAccessibilityAction={event => {
           const action = event.nativeEvent.actionName
@@ -115,10 +120,10 @@ export function ReaderProgressControls({
           style={[styles.pageText, styles.pageReserve]}
           testID="reader-page-number-reserve"
         >
-          {pageCount} / {pageCount}
+          {paired ? `${pageCount}–` : ''}{pageCount} / {pageCount}
         </Text>
         <View pointerEvents="none" style={styles.pageLabel}>
-          <Text numberOfLines={1} style={styles.pageText}>{shownPage + 1} / {pageCount}</Text>
+          <Text numberOfLines={1} adjustsFontSizeToFit style={styles.pageText}>{pageLabel} / {pageCount}</Text>
         </View>
       </Pressable>
       <PageJumpModal

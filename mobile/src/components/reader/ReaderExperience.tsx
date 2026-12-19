@@ -160,7 +160,6 @@ export function ReaderExperience({
     api,
     manga,
     localPageUris,
-    mode,
     onBack,
     onRefreshMetadata,
     onPageChange: changePage,
@@ -174,6 +173,13 @@ export function ReaderExperience({
     onOpenInfo: () => setActiveModal('info'),
   }
 
+  // Remount only the image list when its coordinate system changes. The logical
+  // page and completion writer live above it, independently of visual grouping.
+  const layoutKey = mode === 'paged'
+    ? [preferences.pagedAxis, preferences.pagedDirection, preferences.pagedLayout, preferences.firstPageAlone]
+    : [preferences.scrollAxis, preferences.scrollDirection, preferences.scrollGap, preferences.scrollSize]
+  const readerKey = [mode, viewport.epoch, manga.pages.length, ...layoutKey].join(':')
+
   const reader = viewport.isTransitioning
     ? (
         <View style={styles.viewportTransition} testID="reader-viewport-transition">
@@ -184,13 +190,13 @@ export function ReaderExperience({
       ? (
           <PagedReader
             {...commonProps}
-            key={`paged:${viewport.epoch}:${manga.pages.length}`}
+            key={readerKey}
           />
         )
       : (
           <ScrollingReader
             {...commonProps}
-            key={`scroll:${viewport.epoch}:${manga.pages.length}`}
+            key={readerKey}
           />
         )
 

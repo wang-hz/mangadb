@@ -1,3 +1,4 @@
+import { Ionicons } from '@expo/vector-icons'
 import { useState } from 'react'
 import {
   Alert,
@@ -11,7 +12,15 @@ import { useReaderPreferences } from '@/providers/ReaderPreferencesContext'
 import type { ReaderPreferences } from '@/storage/readerPreferences'
 import { colors } from '@/theme/colors'
 import type { ReaderMode } from '@/utils/reader'
+import { modePatch, READING_OPTIONS } from '@/utils/readerLayout'
 import { readerChrome } from './readerChrome'
+
+const modeLabels = {
+  horizontalPages: { label: '横向翻页', icon: 'swap-horizontal-outline' },
+  verticalPages: { label: '竖向翻页', icon: 'swap-vertical-outline' },
+  verticalScroll: { label: '纵向滚动', icon: 'reorder-four-outline' },
+  horizontalScroll: { label: '横向滚动', icon: 'albums-outline' },
+} as const
 
 interface ReaderPreferencesControlsProps {
   currentMode?: ReaderMode
@@ -28,22 +37,29 @@ export function ReaderPreferencesControls({
   const [pending, setPending] = useState(false)
   const palette = dark ? darkPalette : lightPalette
 
-  const update = async <Key extends keyof ReaderPreferences>(
-    key: Key,
-    value: ReaderPreferences[Key],
-  ) => {
-    const previous = key === 'defaultMode' ? currentMode ?? preferences.defaultMode : preferences[key]
-    if (pending || previous === value) return
+  const mode = currentMode ?? preferences.defaultMode
+  const paged = mode === 'paged'
+  const axis = paged ? preferences.pagedAxis : preferences.scrollAxis
+  const directionKey = paged ? 'pagedDirection' : 'scrollDirection'
+  const showDirection = axis === 'horizontal' || (paged && preferences.pagedLayout !== 'single')
+
+  const save = async (patch: Partial<ReaderPreferences>) => {
+    if (pending) return
     setPending(true)
-    if (key === 'defaultMode') onDefaultModeChange?.(value as ReaderMode)
+    const nextMode = patch.defaultMode !== mode ? patch.defaultMode : undefined
+    if (nextMode) onDefaultModeChange?.(nextMode)
     try {
-      await updatePreferences({ [key]: value })
+      await updatePreferences(patch)
     } catch {
-      if (key === 'defaultMode') onDefaultModeChange?.(previous as ReaderMode)
+      if (nextMode) onDefaultModeChange?.(mode)
       Alert.alert('无法保存阅读设置', '设置已恢复，请检查本机存储后重试。')
     } finally {
       setPending(false)
     }
+  }
+
+  const update = <Key extends keyof ReaderPreferences>(key: Key, value: ReaderPreferences[Key]) => {
+    if (preferences[key] !== value) void save({ [key]: value })
   }
 
   const disabled = status === 'loading' || pending
@@ -51,62 +67,127 @@ export function ReaderPreferencesControls({
   return (
     <View accessibilityLabel="阅读设置" style={styles.root}>
       <Text style={[styles.help, { color: palette.muted }]}>
-        阅读偏好保存在本机，所有服务器和账号共用。已读漫画优先沿用上次阅读模式；阅读器内修改会立即应用，并保存为本机默认值。
+        设置保存在本机，所有账号共用。续读时沿用上次的翻页或滚动模式，方向和布局使用本机设置。
       </Text>
       <Text accessibilityRole="header" style={[styles.groupTitle, { color: palette.muted }]}>阅读方式</Text>
-      <PreferenceRow label="阅读模式" palette={palette}>
-        <SegmentedControl
-          disabled={disabled}
-          onChange={value => { void update('defaultMode', value) }}
-          options={[
-            { label: '翻页', value: 'paged' },
-            { label: '连续滚动', value: 'scroll' },
-          ]}
-          palette={palette}
-          value={currentMode ?? preferences.defaultMode}
-        />
-      </PreferenceRow>
+      <View accessibilityLabel="阅读模式" accessibilityRole="radiogroup" style={styles.modeGrid}>
+        {READING_OPTIONS.map(option => {
+          const { label, icon } = modeLabels[option.id]
+          const selected = mode === option.mode && axis === option.axis
+          const color = selected ? palette.activeText : palette.text
+          return (
+            <Pressable
+              key={option.id}
+              accessibilityLabel={label}
+              accessibilityRole="radio"
+              accessibilityState={{ checked: selected, disabled }}
+              disabled={disabled}
+              onPress={() => {
+                if (!selected) void save(modePatch(option.mode, option.axis))
+              }}
+              style={[styles.modeTile, {
+                backgroundColor: selected ? palette.active : palette.inactive,
+                borderColor: selected ? palette.activeText : palette.border,
+              }]}
+            >
+              <Ionicons color={color} name={icon} size={20} />
+              <Text style={[styles.segmentText, { color }]}>{label}</Text>
+              {selected ? <Ionicons color={color} name="checkmark" size={15} /> : null}
+            </Pressable>
+          )
+        })}
+      </View>
 
-      <PreferenceRow label="翻页方向" palette={palette}>
-        <SegmentedControl
-          disabled={disabled}
-          onChange={value => { void update('pagedDirection', value) }}
-          options={[
-            { label: '从左到右', value: 'ltr' },
-            { label: '从右到左', value: 'rtl' },
-          ]}
-          palette={palette}
-          value={preferences.pagedDirection}
-        />
-      </PreferenceRow>
+      {showDirection ? (
+        <PreferenceRow label={axis === 'vertical' ? '双页顺序' : '阅读方向'} palette={palette}>
+          <SegmentedControl
+            disabled={disabled}
+            onChange={value => update(directionKey, value)}
+            options={[
+              { label: '从左到右', value: 'ltr' },
+              { label: '从右到左', value: 'rtl' },
+            ]}
+            palette={palette}
+            value={preferences[directionKey]}
+          />
+        </PreferenceRow>
+      ) : null}
 
       <Text accessibilityRole="header" style={[styles.groupTitle, { color: palette.muted }]}>画面</Text>
-      <PreferenceRow label="翻页图片显示" palette={palette}>
-        <SegmentedControl
-          disabled={disabled}
-          onChange={value => { void update('pagedFit', value) }}
-          options={[
-            { label: '完整显示', value: 'contain' },
-            { label: '铺满屏幕', value: 'cover' },
-          ]}
-          palette={palette}
-          value={preferences.pagedFit}
-        />
-      </PreferenceRow>
-
-      <PreferenceRow label="滚动页间距" palette={palette}>
-        <SegmentedControl
-          disabled={disabled}
-          onChange={value => { void update('scrollGap', value) }}
-          options={[
-            { label: '无', value: 0 },
-            { label: '小', value: 8 },
-            { label: '大', value: 16 },
-          ]}
-          palette={palette}
-          value={preferences.scrollGap}
-        />
-      </PreferenceRow>
+      {paged ? (
+        <>
+          <PreferenceRow label="页面布局" palette={palette}>
+            <SegmentedControl
+              disabled={disabled}
+              onChange={value => update('pagedLayout', value)}
+              options={[
+                { label: '单页', value: 'single' },
+                { label: '双页', value: 'double' },
+                { label: '自动', value: 'auto' },
+              ]}
+              palette={palette}
+              value={preferences.pagedLayout}
+            />
+            {preferences.pagedLayout === 'auto' ? (
+              <Text style={[styles.help, { color: palette.muted }]}>横屏时并排显示两页，竖屏时显示单页。</Text>
+            ) : null}
+          </PreferenceRow>
+          {preferences.pagedLayout !== 'single' ? (
+            <View style={styles.switchRow}>
+              <Text style={[styles.label, { color: palette.text }]}>首张单独显示</Text>
+              <Switch
+                accessibilityLabel="首张单独显示"
+                disabled={disabled}
+                onValueChange={value => update('firstPageAlone', value)}
+                trackColor={{ false: palette.track, true: colors.brand }}
+                value={preferences.firstPageAlone}
+              />
+            </View>
+          ) : null}
+          <PreferenceRow label="翻页图片显示" palette={palette}>
+            <SegmentedControl
+              disabled={disabled}
+              onChange={value => update('pagedFit', value)}
+              options={[
+                { label: '完整显示', value: 'contain' },
+                { label: '铺满屏幕', value: 'cover' },
+              ]}
+              palette={palette}
+              value={preferences.pagedFit}
+            />
+          </PreferenceRow>
+        </>
+      ) : (
+        <>
+          <PreferenceRow label={axis === 'vertical' ? '阅读宽度' : '阅读高度'} palette={palette}>
+            <SegmentedControl
+              disabled={disabled}
+              onChange={value => update('scrollSize', value)}
+              options={[
+                { label: '默认', value: 'default' },
+                { label: '窄', value: 'narrow' },
+                { label: '宽', value: 'wide' },
+                { label: '铺满', value: 'full' },
+              ]}
+              palette={palette}
+              value={preferences.scrollSize}
+            />
+          </PreferenceRow>
+          <PreferenceRow label="滚动页间距" palette={palette}>
+            <SegmentedControl
+              disabled={disabled}
+              onChange={value => update('scrollGap', value)}
+              options={[
+                { label: '无', value: 0 },
+                { label: '小', value: 8 },
+                { label: '大', value: 16 },
+              ]}
+              palette={palette}
+              value={preferences.scrollGap}
+            />
+          </PreferenceRow>
+        </>
+      )}
 
       <Text accessibilityRole="header" style={[styles.groupTitle, { color: palette.muted }]}>交互</Text>
       <PreferenceRow label="控制栏自动隐藏" palette={palette}>
@@ -260,6 +341,23 @@ const styles = StyleSheet.create({
     fontSize: 12,
     lineHeight: 17,
   },
+  modeGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+  },
+  modeTile: {
+    flexBasis: '47%',
+    flexGrow: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    minHeight: 54,
+    paddingVertical: 8,
+    borderRadius: 12,
+    borderWidth: 1,
+  },
   segments: {
     minHeight: 42,
     flexDirection: 'row',
@@ -268,7 +366,7 @@ const styles = StyleSheet.create({
     borderRadius: 10,
   },
   segment: {
-    minWidth: 56,
+    minWidth: 0,
     minHeight: 44,
     flex: 1,
     alignItems: 'center',

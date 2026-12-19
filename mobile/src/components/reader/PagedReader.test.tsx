@@ -7,6 +7,7 @@ import type { MangaDetail } from '@/api/types'
 import { setReaderTelemetryReporter } from '@/components/reader/telemetry'
 import { DEFAULT_READER_PREFERENCES } from '@/storage/readerPreferences'
 import { PagedReader } from './PagedReader'
+import { ZoomableReaderImage } from './ZoomableReaderImage'
 
 jest.mock('expo-image', () => ({
   Image: Object.assign(({
@@ -68,7 +69,6 @@ function renderReader(
         } as unknown as ApiClient}
         manga={manga}
         localPageUris={localPageUris}
-        mode="paged"
         onBack={jest.fn()}
         onOpenSettings={jest.fn()}
         onOpenInfo={jest.fn()}
@@ -127,6 +127,90 @@ describe('PagedReader preferences', () => {
     })
     expect(onPageChange).toHaveBeenCalledWith(2)
     expect(screen.getAllByLabelText('页面图片-contain').length).toBeGreaterThan(0)
+  })
+
+  it('uses the vertical viewport, top and bottom tap zones, and ascending spread order for vertical paging', () => {
+    const scroll = jest.spyOn(FlatList.prototype, 'scrollToIndex').mockImplementation(() => {})
+    const { view, onPageChange } = renderReader({
+      pagedAxis: 'vertical', pagedDirection: 'rtl', pagedLayout: 'double',
+    })
+    const [list, thumbnails] = view.UNSAFE_getAllByType(FlatList)
+    expect(list!.props.horizontal).toBe(false)
+    expect(list!.props.data).toEqual([0, 1, 2])
+    expect(list!.props.getItemLayout(null, 1)).toEqual({ length: 844, offset: 844, index: 1 })
+    expect(thumbnails!.props.data).toEqual([0, 1, 2, 3])
+    const [left, right] = view.UNSAFE_getAllByType(ZoomableReaderImage)
+    expect(left!.props.accessibilityLabel).toBe('第 3 页图片')
+    expect(right!.props.accessibilityLabel).toBe('第 2 页图片')
+    act(() => left!.props.onTap(10, 800))
+    expect(scroll).toHaveBeenLastCalledWith({ index: 2, animated: true })
+    act(() => right!.props.onTap(180, 30))
+    expect(scroll).toHaveBeenLastCalledWith({ index: 0, animated: true })
+    act(() => list!.props.onMomentumScrollEnd({ nativeEvent: { contentOffset: { x: 0, y: 1688 } } }))
+    expect(onPageChange).toHaveBeenCalledWith(3)
+    scroll.mockRestore()
+  })
+
+  it('places RTL pages against the spine and measures horizontal taps across both columns', () => {
+    const scroll = jest.spyOn(FlatList.prototype, 'scrollToIndex').mockImplementation(() => {})
+    const { view } = renderReader({ pagedDirection: 'rtl', pagedLayout: 'double' })
+    expect(screen.getByText('2–3 / 4')).toBeOnTheScreen()
+    const [left, right] = view.UNSAFE_getAllByType(ZoomableReaderImage)
+    expect(left!.props).toMatchObject({ accessibilityLabel: '第 3 页图片', width: 195, contentPosition: 'right' })
+    expect(right!.props).toMatchObject({ accessibilityLabel: '第 2 页图片', width: 195, contentPosition: 'left' })
+    act(() => right!.props.onTap(180, 450))
+    expect(scroll).toHaveBeenLastCalledWith({ index: 2, animated: true })
+    act(() => left!.props.onTap(10, 450))
+    expect(scroll).toHaveBeenLastCalledWith({ index: 0, animated: true })
+    act(() => right!.props.onTap(10, 450))
+    expect(screen.queryByLabelText('退出阅读器')).toBeNull()
+    scroll.mockRestore()
+  })
+
+  it('completes on a turn to the final pair but keeps an exact jump to its first page', () => {
+    const { view, onPageChange } = renderReader({ pagedLayout: 'double', firstPageAlone: false })
+    const list = view.UNSAFE_getAllByType(FlatList)[0]!
+    expect(list.props.initialScrollIndex).toBe(0)
+    expect(screen.getByLabelText('上一页')).toBeDisabled()
+    act(() => list.props.onMomentumScrollEnd({ nativeEvent: { contentOffset: { x: 390 } } }))
+    expect(onPageChange).toHaveBeenLastCalledWith(3)
+    fireEvent.press(screen.getByLabelText('下一页'))
+    expect(onPageChange).toHaveBeenLastCalledWith(3)
+    fireEvent.press(screen.getByLabelText('跳转页码'))
+    fireEvent.changeText(screen.getByLabelText('目标页码'), '3')
+    fireEvent.press(screen.getByText('跳转'))
+    act(() => list.props.onMomentumScrollEnd({ nativeEvent: { contentOffset: { x: 390 } } }))
+    expect(onPageChange).toHaveBeenLastCalledWith(2)
+  })
+
+  it('keeps the exact page on auto-layout rotation and allows finishing an already visible final pair', () => {
+    const { view, onPageChange, rerenderViewport } = renderReader(
+      { pagedLayout: 'auto', firstPageAlone: false }, undefined, undefined, undefined, { pageIndex: 2 },
+    )
+    expect(screen.getByText('3 / 4')).toBeOnTheScreen()
+    rerenderViewport({ ...stableViewport, width: 844, height: 390, epoch: 1 })
+    expect(screen.getByText('3–4 / 4')).toBeOnTheScreen()
+    const list = view.UNSAFE_getAllByType(FlatList)[0]!
+    expect(list.props.initialScrollIndex).toBe(1)
+    act(() => list.props.onMomentumScrollEnd({ nativeEvent: { contentOffset: { x: 844 } } }))
+    expect(onPageChange).not.toHaveBeenCalled()
+    fireEvent.press(screen.getByLabelText('下一页'))
+    expect(onPageChange).toHaveBeenCalledWith(3)
+  })
+
+  it('keeps the spread locked until both images reset and clears zoom even on a same-spread jump', () => {
+    const { view, onPageChange } = renderReader({ pagedLayout: 'double' })
+    const zoom = { nativeEvent: { actionName: 'increment' } }
+    fireEvent(screen.getByLabelText('第 2 页图片'), 'accessibilityAction', zoom)
+    fireEvent(screen.getByLabelText('第 3 页图片'), 'accessibilityAction', zoom)
+    fireEvent.press(screen.getAllByLabelText('重置缩放')[0]!)
+    expect(view.UNSAFE_getAllByType(FlatList)[0]!.props.scrollEnabled).toBe(false)
+    fireEvent.press(screen.getByLabelText('跳转页码'))
+    fireEvent.changeText(screen.getByLabelText('目标页码'), '3')
+    fireEvent.press(screen.getByText('跳转'))
+    expect(onPageChange).toHaveBeenCalledWith(2)
+    expect(view.UNSAFE_getAllByType(FlatList)[0]!.props.scrollEnabled).toBe(true)
+    expect(screen.queryByLabelText('重置缩放')).toBeNull()
   })
 
   it.each(['ltr', 'rtl'] as const)('jumps immediately in %s mode and ignores stale momentum', direction => {

@@ -62,6 +62,25 @@ describe('ReaderProgressControls', () => {
     expect(onInteractionChange).toHaveBeenLastCalledWith(false)
   })
 
+  it('displays a paired range while maintaining exact page selection when scrubbing', () => {
+    const onJump = jest.fn()
+    render(<ReaderProgressControls
+      pageIndex={2}
+      pageCount={11}
+      spread={[1, 2]}
+      onJump={onJump}
+      onInteractionChange={jest.fn()}
+    />)
+    const slider = screen.getByLabelText('阅读进度')
+    expect(slider.props.accessibilityValue).toMatchObject({ now: 3, text: '第 2–3 页，共 11 页' })
+    act(() => slider.props.onLayout({ nativeEvent: { layout: { width: 220 } } }))
+    beginDrag(slider)
+    expect(screen.getByText('6 / 11')).toBeOnTheScreen()
+    fireEvent(slider, 'responderRelease')
+    expect(onJump).toHaveBeenCalledWith(5)
+    expect(screen.getByText('2–3 / 11')).toBeOnTheScreen()
+  })
+
   it('clamps to both ends of the track', () => {
     const { slider, onJump } = renderControls()
     beginDrag(slider)

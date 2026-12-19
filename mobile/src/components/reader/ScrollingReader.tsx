@@ -9,6 +9,8 @@ import {
   StyleSheet,
   Text,
   View,
+  type NativeScrollEvent,
+  type NativeSyntheticEvent,
 } from 'react-native'
 import type { ApiClient } from '@/api/client'
 import type { MangaDetail } from '@/api/types'
@@ -26,9 +28,9 @@ import { colors } from '@/theme/colors'
 import {
   buildScrollingPageLayouts,
   clampPageIndex,
-  pageIndexAtViewportCenter,
-  type ReaderMode,
+  visibleScrollingPage,
 } from '@/utils/reader'
+import { scrollImageSize } from '@/utils/readerLayout'
 
 interface ScrollingReaderProps {
   manga: MangaDetail
@@ -39,7 +41,6 @@ interface ScrollingReaderProps {
   onPageChange: (pageIndex: number) => void
   onBack: () => void
   onRefreshMetadata: () => Promise<void>
-  mode: ReaderMode
   preferences: ReaderPreferences
   modalVisible: boolean
   onOpenSettings: () => void
@@ -57,7 +58,6 @@ export function ScrollingReader({
   onPageChange,
   onBack,
   onRefreshMetadata,
-  mode,
   preferences,
   modalVisible,
   onOpenSettings,
@@ -72,8 +72,6 @@ export function ScrollingReader({
   const mountedRef = useRef(true)
   const epochRef = useRef(epoch)
   epochRef.current = epoch
-  const userInteractingRef = useRef(false)
-  const scrollOffsetRef = useRef(0)
   const firstPageReportedRef = useRef(false)
   const visiblePageRef = useRef(pageIndex)
   const pendingAspectRatiosRef = useRef<Record<number, number>>({})
@@ -82,18 +80,25 @@ export function ScrollingReader({
   const [aspectRatios, setAspectRatios] = useState<Record<number, number>>({})
   const [controlsVisible, setControlsVisible] = useState(true)
   const [progressInteracting, setProgressInteracting] = useState(false)
-  const jumpTargetRef = useRef<number | null>(null)
-  const [zoomedPageIndex, setZoomedPageIndex] = useState<number | null>(null)
+  const jumpTargetRef = useRef<number | null>(pageIndex)
+  const [zoomedPages, setZoomedPages] = useState<readonly number[]>([])
+  const [zoomReset, setZoomReset] = useState(0)
   const isCurrentEpoch = useCallback(
     (callbackEpoch: number) => mountedRef.current && epochRef.current === callbackEpoch,
     [],
   )
-  const imageWidth = Math.min(width, 900)
+  const horizontal = preferences.scrollAxis === 'horizontal'
+  // FlatList inverts the horizontal track while keeping logical indices and offsets.
+  const direction = horizontal ? preferences.scrollDirection : 'ltr'
+  const viewportCrossSize = horizontal ? height : width
+  const crossSize = scrollImageSize(viewportCrossSize, 900, preferences.scrollSize)
+  const viewportLength = horizontal ? width : height
   const layouts = useMemo(() => buildScrollingPageLayouts(
     manga.pages.map((_, index) => aspectRatios[index] ?? 2 / 3),
-    imageWidth,
+    crossSize,
     preferences.scrollGap,
-  ), [manga.pages, aspectRatios, imageWidth, preferences.scrollGap])
+    preferences.scrollAxis,
+  ), [manga.pages, aspectRatios, crossSize, preferences.scrollGap, preferences.scrollAxis])
   const layoutsRef = useRef(layouts)
   layoutsRef.current = layouts
   const recordPageLoad = useCallback((index: number, durationMs: number) => {
@@ -116,10 +121,8 @@ export function ScrollingReader({
   }, [])
 
   useEffect(() => {
-    setZoomedPageIndex(null)
-    userInteractingRef.current = false
-    jumpTargetRef.current = null
-    scrollOffsetRef.current = layouts[pageIndex]?.offset ?? 0
+    setZoomedPages([])
+    jumpTargetRef.current = pageIndex
   }, [epoch])
 
   useEffect(() => {
@@ -134,7 +137,6 @@ export function ScrollingReader({
     const target = jumpTargetRef.current
     if (target === null || !isCurrentEpoch(epoch)) return
     const offset = layoutsRef.current[target]?.offset ?? 0
-    scrollOffsetRef.current = offset
     listRef.current?.scrollToOffset({ offset, animated: false })
   }, [epoch, isCurrentEpoch])
 
@@ -144,22 +146,18 @@ export function ScrollingReader({
     if (!isCurrentEpoch(epoch)) return
     const target = clampPageIndex(nextIndex, manga.pages.length)
     jumpTargetRef.current = target
-    userInteractingRef.current = false
-    setZoomedPageIndex(null)
-    const offset = layoutsRef.current[target]?.offset ?? 0
-    scrollOffsetRef.current = offset
-    listRef.current?.scrollToOffset({ offset, animated: false })
+    setZoomedPages([])
+    setZoomReset(value => value + 1)
+    restoreJumpTarget()
     callbackRef.current(target)
     setControlsVisible(true)
   }
 
-  const settleVisiblePage = () => {
-    if (!isCurrentEpoch(epoch) || !userInteractingRef.current) return
-    callbackRef.current(pageIndexAtViewportCenter(
-      layoutsRef.current,
-      scrollOffsetRef.current,
-      height,
-    ))
+  const settleVisiblePage = (event: NativeSyntheticEvent<NativeScrollEvent>) => {
+    if (!isCurrentEpoch(epoch) || jumpTargetRef.current !== null) return
+    const offset = event.nativeEvent.contentOffset
+    const visible = visibleScrollingPage(layoutsRef.current, horizontal ? offset.x : offset.y, viewportLength)
+    if (visible !== null) callbackRef.current(visible)
   }
 
   const updateAspectRatio = useCallback((index: number, ratio: number) => {
@@ -195,9 +193,9 @@ export function ScrollingReader({
   const updateZoomedPage = useCallback((index: number, zoomed: boolean) => {
     const callbackEpoch = epoch
     if (!isCurrentEpoch(callbackEpoch)) return
-    setZoomedPageIndex(current => {
-      if (zoomed) return index
-      return current === index ? null : current
+    setZoomedPages(current => {
+      if (current.includes(index) === zoomed) return current
+      return zoomed ? [...current, index] : current.filter(page => page !== index)
     })
   }, [epoch, isCurrentEpoch])
 
@@ -207,6 +205,8 @@ export function ScrollingReader({
       <FlatList
         data={manga.pages}
         extraData={layouts}
+        horizontal={horizontal}
+        inverted={direction === 'rtl'}
         getItemLayout={(_, index) => layouts[index] ?? {
           index,
           length: 0,
@@ -220,43 +220,45 @@ export function ScrollingReader({
         onScrollBeginDrag={() => {
           if (!isCurrentEpoch(epoch)) return
           jumpTargetRef.current = null
-          userInteractingRef.current = true
           setControlsVisible(false)
         }}
         onContentSizeChange={restoreJumpTarget}
         onMomentumScrollEnd={settleVisiblePage}
-        onScroll={event => {
-          if (isCurrentEpoch(epoch)) {
-            scrollOffsetRef.current = event.nativeEvent.contentOffset.y
-          }
-        }}
         onScrollEndDrag={settleVisiblePage}
         ref={listRef}
         removeClippedSubviews={Platform.OS === 'android'}
-        renderItem={({ index }) => (
-          <ScrollingPage
-            api={api}
-            aspectRatio={aspectRatios[index] ?? 2 / 3}
-            doubleTapScale={preferences.doubleTapZoomScale}
-            index={index}
-            gesturesEnabled={!screenReaderEnabled}
-            manga={manga}
-            localUri={localPageUris?.[index]}
-            onAspectRatio={updateAspectRatio}
-            onPageLoad={recordPageLoad}
-            onRefreshMetadata={onRefreshMetadata}
-            onTap={toggleControls}
-            onZoomChange={updateZoomedPage}
-            pageGap={index === manga.pages.length - 1 ? 0 : preferences.scrollGap}
-            pixelScale={scale}
-            serverUrl={serverUrl}
-            userUuid={userUuid}
-            viewportWidth={width}
-            viewportEpoch={epoch}
-          />
-        )}
-        scrollEventThrottle={16}
-        scrollEnabled={zoomedPageIndex === null}
+        renderItem={({ index }) => {
+          const pageGap = index === manga.pages.length - 1 ? 0 : preferences.scrollGap
+          const imageLength = layouts[index]!.length - pageGap
+          return (
+            <ScrollingPage
+              api={api}
+              imageWidth={horizontal ? imageLength : crossSize}
+              imageHeight={horizontal ? crossSize : imageLength}
+              doubleTapScale={preferences.doubleTapZoomScale}
+              index={index}
+              gesturesEnabled={!screenReaderEnabled}
+              manga={manga}
+              localUri={localPageUris?.[index]}
+              onAspectRatio={updateAspectRatio}
+              onPageLoad={recordPageLoad}
+              onRefreshMetadata={onRefreshMetadata}
+              onTap={toggleControls}
+              onZoomChange={updateZoomedPage}
+              pageGap={pageGap}
+              horizontal={horizontal}
+              inverted={direction === 'rtl'}
+              pixelScale={scale}
+              serverUrl={serverUrl}
+              userUuid={userUuid}
+              viewportCrossSize={viewportCrossSize}
+              viewportEpoch={epoch}
+              zoomReset={zoomReset}
+            />
+          )
+        }}
+        scrollEnabled={zoomedPages.length === 0}
+        showsHorizontalScrollIndicator={false}
         showsVerticalScrollIndicator={false}
         testID={`scrolling-reader-list-${epoch}`}
         windowSize={3}
@@ -265,7 +267,7 @@ export function ScrollingReader({
         <ReaderControls
           key={epoch}
           manga={manga} api={api} serverUrl={serverUrl} userUuid={userUuid}
-          localPageUris={localPageUris} mode={mode} direction={preferences.pagedDirection}
+          localPageUris={localPageUris} direction={direction}
           pageIndex={pageIndex}
           onBack={onBack} onOpenSettings={onOpenSettings} onOpenInfo={onOpenInfo}
           onJump={jumpToPage}
@@ -279,13 +281,17 @@ export function ScrollingReader({
 interface ScrollingPageProps {
   manga: MangaDetail
   api: ApiClient
-  aspectRatio: number
+  imageWidth: number
+  imageHeight: number
+  horizontal: boolean
+  inverted: boolean
   doubleTapScale: ReaderPreferences['doubleTapZoomScale']
   serverUrl: string
   userUuid: string
   index: number
   gesturesEnabled: boolean
-  viewportWidth: number
+  viewportCrossSize: number
+  zoomReset: number
   onTap: () => void
   onZoomChange: (index: number, zoomed: boolean) => void
   onAspectRatio: (index: number, aspectRatio: number) => void
@@ -300,13 +306,17 @@ interface ScrollingPageProps {
 const ScrollingPage = memo(function ScrollingPage({
   manga,
   api,
-  aspectRatio,
+  imageWidth,
+  imageHeight,
+  horizontal,
+  inverted,
   doubleTapScale,
   serverUrl,
   userUuid,
   index,
   gesturesEnabled,
-  viewportWidth,
+  viewportCrossSize,
+  zoomReset,
   onTap,
   onZoomChange,
   onAspectRatio,
@@ -324,8 +334,9 @@ const ScrollingPage = memo(function ScrollingPage({
   const [metadataRefreshError, setMetadataRefreshError] = useState(false)
   const mountedRef = useRef(true)
   const loadStartedAtRef = useRef(Date.now())
-  const imageWidth = Math.min(viewportWidth, 900)
-  const imageHeight = imageWidth / aspectRatio
+  const frame = horizontal
+    ? { height: viewportCrossSize, paddingLeft: inverted ? pageGap : 0, paddingRight: inverted ? 0 : pageGap }
+    : { width: viewportCrossSize, paddingBottom: pageGap }
   const source = localUri
     ? localPageImageSource(localUri)
     : mangaPageImageSource(
@@ -358,7 +369,7 @@ const ScrollingPage = memo(function ScrollingPage({
   }, [])
 
   return (
-    <View style={[styles.scrollPage, { width: viewportWidth, paddingBottom: pageGap }]}>
+    <View style={[styles.scrollPage, frame]}>
       {!failed
         ? (
             <ZoomableReaderImage
@@ -400,7 +411,7 @@ const ScrollingPage = memo(function ScrollingPage({
               }}
               recyclingKey={`${manga.uuid}:${index}:${manga.updateAt}:${viewportEpoch}`}
               pixelScale={pixelScale}
-              resetKey={viewportEpoch}
+              resetKey={zoomReset}
               source={source}
               onTap={() => onTap()}
               onZoomChange={zoomed => onZoomChange(index, zoomed)}

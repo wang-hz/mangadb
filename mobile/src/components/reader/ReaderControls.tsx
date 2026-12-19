@@ -5,7 +5,6 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import type { ApiClient } from '@/api/client'
 import type { MangaDetail } from '@/api/types'
 import type { PagedDirection } from '@/storage/readerPreferences'
-import type { ReaderMode } from '@/utils/reader'
 import { ReaderProgressControls } from './ReaderProgressControls'
 import { ReaderThumbnails } from './ReaderThumbnails'
 import { ReaderTopBar } from './ReaderTopBar'
@@ -17,7 +16,12 @@ interface ReaderControlsProps {
   serverUrl: string
   userUuid: string
   localPageUris?: readonly string[]
-  mode: ReaderMode
+  paging?: {
+    vertical: boolean
+    pages: readonly number[]
+    previous: number | undefined
+    next: number | undefined
+  }
   direction: PagedDirection
   pageIndex: number
   onBack: () => void
@@ -28,7 +32,7 @@ interface ReaderControlsProps {
 }
 
 export function ReaderControls({
-  manga, api, serverUrl, userUuid, localPageUris, mode, direction, pageIndex,
+  manga, api, serverUrl, userUuid, localPageUris, paging, direction, pageIndex,
   onBack, onOpenInfo, onOpenSettings, onJump, onInteractionChange,
 }: ReaderControlsProps) {
   const insets = useSafeAreaInsets()
@@ -40,8 +44,7 @@ export function ReaderControls({
     interactionRef.current(progressInteracting || thumbnailsInteracting)
   }, [progressInteracting, thumbnailsInteracting])
   useEffect(() => () => interactionRef.current(false), [])
-  const rtl = mode === 'paged' && direction === 'rtl'
-  const pageCount = manga.pages.length
+  const rtl = direction === 'rtl'
   return (
     <View pointerEvents="box-none" style={StyleSheet.absoluteFill}>
       <View style={[styles.top, { top: insets.top + 8, left: insets.left + 12, right: insets.right + 12 }]}>
@@ -59,20 +62,35 @@ export function ReaderControls({
             userUuid={userUuid}
             localPageUris={localPageUris}
             pageIndex={pageIndex}
-            direction={rtl ? 'rtl' : 'ltr'}
+            direction={direction}
             onJump={onJump}
             onInteractionChange={setThumbnailsInteracting}
           />
           <View style={styles.progress}>
-            {mode === 'paged' ? <PageButton delta={rtl ? 1 : -1} index={pageIndex} count={pageCount} onJump={onJump} icon="chevron-back" /> : null}
+            {paging ? (
+              <PageButton
+                label={rtl ? '下一页' : '上一页'}
+                target={rtl ? paging.next : paging.previous}
+                icon={paging.vertical ? 'chevron-up' : 'chevron-back'}
+                onJump={onJump}
+              />
+            ) : null}
             <ReaderProgressControls
               pageIndex={pageIndex}
-              pageCount={pageCount}
+              pageCount={manga.pages.length}
+              spread={paging?.pages}
               onJump={onJump}
               onInteractionChange={setProgressInteracting}
-              direction={rtl ? 'rtl' : 'ltr'}
+              direction={direction}
             />
-            {mode === 'paged' ? <PageButton delta={rtl ? -1 : 1} index={pageIndex} count={pageCount} onJump={onJump} icon="chevron-forward" /> : null}
+            {paging ? (
+              <PageButton
+                label={rtl ? '上一页' : '下一页'}
+                target={rtl ? paging.previous : paging.next}
+                icon={paging.vertical ? 'chevron-down' : 'chevron-forward'}
+                onJump={onJump}
+              />
+            ) : null}
           </View>
         </ScrollView>
       </View>
@@ -80,16 +98,22 @@ export function ReaderControls({
   )
 }
 
-function PageButton({ delta, index, count, onJump, icon }: {
-  delta: number
-  index: number
-  count: number
+function PageButton({ label, target, onJump, icon }: {
+  label: string
+  target: number | undefined
   onJump: (index: number) => void
-  icon: 'chevron-back' | 'chevron-forward'
+  icon: 'chevron-back' | 'chevron-forward' | 'chevron-up' | 'chevron-down'
 }) {
-  const disabled = index + delta < 0 || index + delta >= count
+  const disabled = target === undefined
   return (
-    <Pressable accessibilityLabel={delta < 0 ? '上一页' : '下一页'} accessibilityRole="button" accessibilityState={{ disabled }} disabled={disabled} onPress={() => onJump(index + delta)} style={[styles.button, disabled && styles.disabled]}>
+    <Pressable
+      accessibilityLabel={label}
+      accessibilityRole="button"
+      accessibilityState={{ disabled }}
+      disabled={disabled}
+      onPress={() => { if (target !== undefined) onJump(target) }}
+      style={[styles.button, disabled && styles.disabled]}
+    >
       <Ionicons color="#ffffff" name={icon} size={23} />
     </Pressable>
   )

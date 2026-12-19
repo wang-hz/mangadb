@@ -61,7 +61,7 @@ describe('SettingsScreen reading preferences', () => {
 
     expect(screen.queryByText('当前账号')).toBeNull()
     expect(screen.getByText('阅读设置')).toBeOnTheScreen()
-    await waitFor(() => expect(screen.getByLabelText('翻页')).not.toBeDisabled())
+    await waitFor(() => expect(screen.getByLabelText('横向翻页')).not.toBeDisabled())
     expect(screen.getByLabelText('阅读时保持屏幕常亮')).toBeOnTheScreen()
   })
 

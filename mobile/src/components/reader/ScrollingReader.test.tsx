@@ -4,7 +4,9 @@ import { SafeAreaProvider } from 'react-native-safe-area-context'
 import type { ApiClient } from '@/api/client'
 import type { MangaDetail } from '@/api/types'
 import { DEFAULT_READER_PREFERENCES } from '@/storage/readerPreferences'
+import { ReaderControls } from './ReaderControls'
 import { ScrollingReader } from './ScrollingReader'
+import { ZoomableReaderImage } from './ZoomableReaderImage'
 
 jest.mock('expo-image', () => ({
   Image: Object.assign(() => null, { prefetch: jest.fn().mockResolvedValue(true) }),
@@ -39,9 +41,12 @@ describe('ScrollingReader preferences', () => {
 
   it('includes the selected gap in list layouts and rendered pages', () => {
     const { view } = renderReader({
-      preferences: { ...DEFAULT_READER_PREFERENCES, scrollGap: 16 },
+      preferences: { ...DEFAULT_READER_PREFERENCES, scrollGap: 16, scrollDirection: 'rtl' },
     })
     const list = view.UNSAFE_getAllByType(FlatList)[0]!
+    expect(list.props.horizontal).toBe(false)
+    expect(list.props.inverted).toBe(false)
+    expect(view.UNSAFE_getByType(ReaderControls).props.direction).toBe('ltr')
     const first = list.props.getItemLayout(null, 0)
     const second = list.props.getItemLayout(null, 1)
     const last = list.props.getItemLayout(null, 2)
@@ -49,6 +54,67 @@ describe('ScrollingReader preferences', () => {
     expect(first.length - last.length).toBe(16)
     expect(list.props.renderItem({ item: '0.jpg', index: 0 }).props.pageGap).toBe(16)
     expect(list.props.renderItem({ item: '2.jpg', index: 2 }).props.pageGap).toBe(0)
+  })
+
+  it.each(['ltr', 'rtl'] as const)('uses logical horizontal offsets and original local images for %s', direction => {
+    const onPageChange = jest.fn()
+    const { view } = renderReader({
+      onPageChange,
+      localPageUris: manga.pages.map(page => `file:///downloads/${page}`),
+      preferences: {
+        ...DEFAULT_READER_PREFERENCES,
+        scrollAxis: 'horizontal',
+        scrollDirection: direction,
+        scrollSize: 'narrow',
+        scrollGap: 8,
+      },
+    })
+    const list = view.UNSAFE_getAllByType(FlatList)[0]!
+    expect(list.props.horizontal).toBe(true)
+    expect(list.props.inverted).toBe(direction === 'rtl')
+    expect(view.UNSAFE_getByType(ReaderControls).props.direction).toBe(direction)
+    const image = view.UNSAFE_getAllByType(ZoomableReaderImage)[0]!
+    expect(image.props.source.uri).toBe('file:///downloads/0.jpg')
+    expect(image.props.height).toBe(720)
+    expect(image.props.width).toBe(480)
+    expect(list.props.getItemLayout(null, 1)).toEqual({ index: 1, length: 488, offset: 488 })
+    expect(list.props.getItemLayout(null, 2)).toEqual({ index: 2, length: 480, offset: 976 })
+
+    act(() => list.props.onScrollBeginDrag())
+    act(() => list.props.onScrollEndDrag({ nativeEvent: { contentOffset: { x: 488, y: 0 } } }))
+    expect(onPageChange).toHaveBeenLastCalledWith(1)
+    act(() => list.props.onMomentumScrollEnd({ nativeEvent: { contentOffset: { x: 1066, y: 0 } } }))
+    expect(onPageChange).toHaveBeenLastCalledWith(2)
+  })
+
+  it('anchors a restored RTL page while widths resolve until a manual drag', async () => {
+    const scroll = jest.spyOn(FlatList.prototype, 'scrollToOffset').mockImplementation(() => {})
+    const onPageChange = jest.fn()
+    const { view } = renderReader({
+      onPageChange,
+      pageIndex: 1,
+      preferences: { ...DEFAULT_READER_PREFERENCES, scrollAxis: 'horizontal', scrollDirection: 'rtl' },
+    })
+    const list = view.UNSAFE_getAllByType(FlatList)[0]!
+    expect(list.props.initialScrollIndex).toBe(1)
+    await act(async () => {
+      list.props.renderItem({ index: 0 }).props.onAspectRatio(0, 1)
+      await new Promise<void>(resolve => requestAnimationFrame(() => resolve()))
+    })
+    expect(scroll).toHaveBeenLastCalledWith({ offset: 844, animated: false })
+    act(() => list.props.onMomentumScrollEnd({ nativeEvent: { contentOffset: { x: 0 } } }))
+    expect(onPageChange).not.toHaveBeenCalled()
+
+    fireEvent.press(screen.getByLabelText('跳转页码'))
+    fireEvent.changeText(screen.getByLabelText('目标页码'), '3')
+    fireEvent.press(screen.getByText('跳转'))
+    expect(scroll).toHaveBeenLastCalledWith({ offset: 844 + 844 * (2 / 3), animated: false })
+    expect(onPageChange).toHaveBeenLastCalledWith(2)
+    act(() => list.props.onScrollBeginDrag())
+    act(() => list.props.onMomentumScrollEnd({ nativeEvent: { contentOffset: { x: 0 } } }))
+    expect(onPageChange).toHaveBeenLastCalledWith(0)
+    view.unmount()
+    scroll.mockRestore()
   })
 
   it('jumps to the page offset and ignores an earlier scroll completion', () => {
@@ -66,8 +132,7 @@ describe('ScrollingReader preferences', () => {
     expect(scroll).toHaveBeenLastCalledWith({ offset: list.props.getItemLayout(null, 2).offset, animated: false })
     expect(onPageChange).toHaveBeenCalledWith(2)
     act(() => {
-      list.props.onScroll({ nativeEvent: { contentOffset: { y: 0 } } })
-      list.props.onMomentumScrollEnd()
+      list.props.onMomentumScrollEnd({ nativeEvent: { contentOffset: { y: 0 } } })
     })
     expect(onPageChange).toHaveBeenCalledTimes(1)
     view.unmount()
@@ -111,10 +176,10 @@ describe('ScrollingReader preferences', () => {
     fireEvent.press(screen.getByText('跳转'))
     expect(onPageChange).toHaveBeenLastCalledWith(2)
     expect(scroll).toHaveBeenLastCalledWith({ offset: list.props.getItemLayout(null, 2).offset, animated: false })
-    expect(view.UNSAFE_getAllByType(FlatList)[0].props.scrollEnabled).toBe(true)
+    expect(view.UNSAFE_getAllByType(FlatList)[0]!.props.scrollEnabled).toBe(true)
+    expect(screen.queryByLabelText('重置缩放')).toBeNull()
     act(() => {
-      list.props.onScroll({ nativeEvent: { contentOffset: { y: 0 } } })
-      list.props.onMomentumScrollEnd()
+      list.props.onMomentumScrollEnd({ nativeEvent: { contentOffset: { y: 0 } } })
     })
     expect(onPageChange).toHaveBeenCalledTimes(1)
     rerenderViewport({ ...stableViewport, width: 844, height: 390, epoch: 1 })
@@ -136,12 +201,24 @@ describe('ScrollingReader preferences', () => {
     expect(view.UNSAFE_getAllByType(FlatList)[0]!.props.scrollEnabled).toBe(true)
   })
 
+  it('keeps horizontal scrolling locked until every zoomed image resets', () => {
+    const { view } = renderReader({
+      preferences: { ...DEFAULT_READER_PREFERENCES, scrollAxis: 'horizontal' },
+    })
+    const page = view.UNSAFE_getAllByType(FlatList)[0]!.props.renderItem({ index: 0 })
+    act(() => page.props.onZoomChange(0, true))
+    act(() => page.props.onZoomChange(1, true))
+    act(() => page.props.onZoomChange(1, false))
+    expect(view.UNSAFE_getAllByType(FlatList)[0]!.props.scrollEnabled).toBe(false)
+    act(() => page.props.onZoomChange(0, false))
+    expect(view.UNSAFE_getAllByType(FlatList)[0]!.props.scrollEnabled).toBe(true)
+  })
+
   it('remounts at the current page for a new epoch and drops stale list callbacks', () => {
     const onPageChange = jest.fn()
     const { rerenderViewport, view } = renderReader({ pageIndex: 1, onPageChange })
     const oldList = view.UNSAFE_getAllByType(FlatList)[0]!
     const staleBeginDrag = oldList.props.onScrollBeginDrag
-    const staleScroll = oldList.props.onScroll
     const staleMomentumEnd = oldList.props.onMomentumScrollEnd
 
     fireEvent(
@@ -167,8 +244,7 @@ describe('ScrollingReader preferences', () => {
 
     act(() => {
       staleBeginDrag()
-      staleScroll({ nativeEvent: { contentOffset: { y: 0 } } })
-      staleMomentumEnd()
+      staleMomentumEnd({ nativeEvent: { contentOffset: { y: 0 } } })
     })
     expect(onPageChange).not.toHaveBeenCalled()
   })
@@ -191,10 +267,12 @@ const stableViewport = {
 function renderReader({
   pageIndex = 0,
   onPageChange = jest.fn(),
+  localPageUris,
   preferences = DEFAULT_READER_PREFERENCES,
 }: {
   pageIndex?: number
   onPageChange?: jest.Mock
+  localPageUris?: readonly string[]
   preferences?: typeof DEFAULT_READER_PREFERENCES
 } = {}) {
   const element = (viewport = stableViewport) => (
@@ -205,7 +283,7 @@ function renderReader({
           url: (path: string) => `https://example.com${path}`,
         } as unknown as ApiClient}
         manga={manga}
-        mode="scroll"
+        localPageUris={localPageUris}
         onBack={jest.fn()}
         onOpenSettings={jest.fn()}
         onOpenInfo={jest.fn()}

@@ -20,6 +20,7 @@ interface ZoomableReaderImageProps extends Pick<
   | 'allowDownscaling'
   | 'cachePolicy'
   | 'contentFit'
+  | 'contentPosition'
   | 'enforceEarlyResizing'
   | 'onError'
   | 'onLoad'
@@ -31,7 +32,7 @@ interface ZoomableReaderImageProps extends Pick<
   height: number
   gesturesEnabled: boolean
   doubleTapScale: 2 | 3 | null
-  onTap: (x: number) => void
+  onTap: (x: number, y: number) => void
   onZoomChange?: (zoomed: boolean) => void
   pixelScale?: number
   resetKey?: string | number
@@ -171,7 +172,7 @@ export function ZoomableReaderImage({
     .enabled(gesturesEnabled)
     .numberOfTaps(1)
     .onEnd(event => {
-      runOnJS(onTap)(event.x)
+      runOnJS(onTap)(event.x, event.y)
     })
 
   const gesture = Gesture.Race(
@@ -197,7 +198,7 @@ export function ZoomableReaderImage({
           accessibilityHint="双击可放大或重置，放大后可拖动查看"
           accessibilityLabel={accessibilityLabel}
           accessibilityRole="image"
-          onAccessibilityTap={() => onTap(width / 2)}
+          onAccessibilityTap={() => onTap(width / 2, height / 2)}
           onAccessibilityAction={event => {
             if (event.nativeEvent.actionName === 'increment') zoomIn()
             if (event.nativeEvent.actionName === 'decrement') reset()

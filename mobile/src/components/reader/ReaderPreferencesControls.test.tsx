@@ -16,7 +16,7 @@ describe('ReaderPreferencesControls', () => {
         <ReaderPreferencesControls onDefaultModeChange={onDefaultModeChange} />
       </ReaderPreferencesProvider>,
     )
-    await waitFor(() => expect(screen.getByLabelText('翻页')).not.toBeDisabled())
+    await waitFor(() => expect(screen.getByLabelText('横向翻页')).not.toBeDisabled())
     return onDefaultModeChange
   }
 
@@ -26,13 +26,13 @@ describe('ReaderPreferencesControls', () => {
         <ReaderPreferencesControls dark={dark} />
       </ReaderPreferencesProvider>,
     )
-    await waitFor(() => expect(screen.getByLabelText('翻页')).not.toBeDisabled())
+    await waitFor(() => expect(screen.getByLabelText('横向翻页')).not.toBeDisabled())
 
     expect(screen.getAllByRole('header').map(header => header.props.children)).toEqual([
       '阅读方式', '画面', '交互',
     ])
-    expect(screen.getByText('阅读模式')).toBeOnTheScreen()
-    expect(screen.getByText('阅读偏好保存在本机，所有服务器和账号共用。已读漫画优先沿用上次阅读模式；阅读器内修改会立即应用，并保存为本机默认值。')).toBeOnTheScreen()
+    expect(screen.getByLabelText('阅读模式')).toBeOnTheScreen()
+    expect(screen.getByText(/设置保存在本机/)).toBeOnTheScreen()
     expect(screen.queryByText('默认阅读模式')).toBeNull()
     expect(screen.queryByText('阅读画面亮度')).toBeNull()
     expect(screen.queryByLabelText('夜间')).toBeNull()
@@ -41,32 +41,48 @@ describe('ReaderPreferencesControls', () => {
   it('updates every reading preference', async () => {
     const onDefaultModeChange = await renderControls()
 
-    fireEvent.press(screen.getByLabelText('连续滚动'))
-    await waitFor(() => expect(onDefaultModeChange).toHaveBeenCalledWith('scroll'))
-    await waitFor(() => expect(AsyncStorage.setItem).toHaveBeenCalledTimes(1))
-    fireEvent.press(screen.getByLabelText('从右到左'))
-    await waitFor(() => expect(screen.getByLabelText('从右到左').props.accessibilityState.checked).toBe(true))
-    await waitFor(() => expect(AsyncStorage.setItem).toHaveBeenCalledTimes(2))
-    fireEvent.press(screen.getByLabelText('铺满屏幕'))
-    await waitFor(() => expect(screen.getByLabelText('铺满屏幕').props.accessibilityState.checked).toBe(true))
-    await waitFor(() => expect(AsyncStorage.setItem).toHaveBeenCalledTimes(3))
-    fireEvent.press(screen.getByLabelText('大'))
-    await waitFor(() => expect(screen.getByLabelText('大').props.accessibilityState.checked).toBe(true))
-    await waitFor(() => expect(AsyncStorage.setItem).toHaveBeenCalledTimes(4))
-    fireEvent.press(screen.getByLabelText('5 秒'))
-    await waitFor(() => expect(screen.getByLabelText('5 秒').props.accessibilityState.checked).toBe(true))
-    await waitFor(() => expect(AsyncStorage.setItem).toHaveBeenCalledTimes(5))
-    fireEvent.press(screen.getByLabelText('3 倍'))
-    await waitFor(() => expect(screen.getByLabelText('3 倍').props.accessibilityState.checked).toBe(true))
-    await waitFor(() => expect(AsyncStorage.setItem).toHaveBeenCalledTimes(6))
+    const select = async (label: string) => {
+      fireEvent.press(screen.getByLabelText(label))
+      await waitFor(() => {
+        expect(screen.getByLabelText(label)).not.toBeDisabled()
+        expect(screen.getByLabelText(label).props.accessibilityState.checked).toBe(true)
+      })
+    }
+    expect(screen.queryByText('滚动页间距')).toBeNull()
+    await select('从右到左')
+    await select('铺满屏幕')
+    await select('竖向翻页')
+    expect(screen.queryByText('阅读方向')).toBeNull()
+    await select('自动')
+    expect(screen.getByText('双页顺序')).toBeOnTheScreen()
+    fireEvent(screen.getByLabelText('首张单独显示'), 'valueChange', false)
+    await waitFor(() => expect(screen.getByLabelText('横向滚动')).not.toBeDisabled())
+    await select('纵向滚动')
+    expect(onDefaultModeChange).toHaveBeenCalledWith('scroll')
+    expect(screen.getByText('阅读宽度')).toBeOnTheScreen()
+    expect(screen.queryByText('页面布局')).toBeNull()
+    await select('横向滚动')
+    expect(screen.getByText('阅读高度')).toBeOnTheScreen()
+    expect(screen.getByLabelText('从左到右').props.accessibilityState.checked).toBe(true)
+    await select('从右到左')
+    await select('宽')
+    await select('大')
+    await select('5 秒')
+    await select('3 倍')
     fireEvent(screen.getByLabelText('阅读时保持屏幕常亮'), 'valueChange', true)
-    await waitFor(() => expect(AsyncStorage.setItem).toHaveBeenCalledTimes(7))
+    await waitFor(() => expect(screen.getByLabelText('阅读时保持屏幕常亮')).not.toBeDisabled())
 
     const saved = JSON.parse(jest.mocked(AsyncStorage.setItem).mock.calls.at(-1)![1])
     expect(saved).toMatchObject({
       defaultMode: 'scroll',
+      pagedAxis: 'vertical',
       pagedDirection: 'rtl',
+      pagedLayout: 'auto',
+      firstPageAlone: false,
       pagedFit: 'cover',
+      scrollAxis: 'horizontal',
+      scrollDirection: 'rtl',
+      scrollSize: 'wide',
       scrollGap: 16,
       controlsAutoHideMs: 5000,
       doubleTapZoomScale: 3,
@@ -82,10 +98,10 @@ describe('ReaderPreferencesControls', () => {
         <ReaderPreferencesControls dark currentMode="scroll" onDefaultModeChange={onModeChange} />
       </ReaderPreferencesProvider>,
     )
-    await waitFor(() => expect(screen.getByLabelText('翻页')).not.toBeDisabled())
-    expect(screen.getByLabelText('连续滚动').props.accessibilityState.checked).toBe(true)
+    await waitFor(() => expect(screen.getByLabelText('横向翻页')).not.toBeDisabled())
+    expect(screen.getByLabelText('纵向滚动').props.accessibilityState.checked).toBe(true)
     jest.mocked(AsyncStorage.setItem).mockRejectedValueOnce(new Error('disk unavailable'))
-    await act(async () => { fireEvent.press(screen.getByLabelText('翻页')) })
+    await act(async () => { fireEvent.press(screen.getByLabelText('横向翻页')) })
     expect(onModeChange).toHaveBeenNthCalledWith(1, 'paged')
     expect(onModeChange).toHaveBeenNthCalledWith(2, 'scroll')
     expect(alert).toHaveBeenCalled()
@@ -97,13 +113,13 @@ describe('ReaderPreferencesControls', () => {
     const onDefaultModeChange = await renderControls()
     jest.mocked(AsyncStorage.setItem).mockRejectedValueOnce(new Error('disk unavailable'))
 
-    await act(async () => { fireEvent.press(screen.getByLabelText('连续滚动')) })
+    await act(async () => { fireEvent.press(screen.getByLabelText('纵向滚动')) })
     await waitFor(() => expect(alert).toHaveBeenCalledWith(
       '无法保存阅读设置',
       '设置已恢复，请检查本机存储后重试。',
     ))
     expect(onDefaultModeChange).toHaveBeenNthCalledWith(1, 'scroll')
     expect(onDefaultModeChange).toHaveBeenNthCalledWith(2, 'paged')
-    expect(screen.getByLabelText('翻页').props.accessibilityState.checked).toBe(true)
+    expect(screen.getByLabelText('横向翻页').props.accessibilityState.checked).toBe(true)
   })
 })

@@ -4,7 +4,7 @@ import {
   displayIndexForPage,
   pageIndexesForDirection,
   pageDeltaForTap,
-  pageIndexAtViewportCenter,
+  visibleScrollingPage,
   parsePageIndexParam,
   parseReaderMode,
   resolveInitialReaderMode,
@@ -58,6 +58,14 @@ describe('reader helpers', () => {
     ])
   })
 
+  it('uses the selected image height to compute widths for horizontal scrolling', () => {
+    expect(buildScrollingPageLayouts([0.5, 1, 2], 100, 8, 'horizontal')).toEqual([
+      { index: 0, offset: 0, length: 58 },
+      { index: 1, offset: 58, length: 108 },
+      { index: 2, offset: 166, length: 200 },
+    ])
+  })
+
   it('builds monotonic layouts for a thousand-page reader', () => {
     const layouts = buildScrollingPageLayouts(
       Array.from({ length: 1000 }, (_, index) => index % 3 === 0 ? 0.5 : 2 / 3),
@@ -78,8 +86,18 @@ describe('reader helpers', () => {
       { index: 1, offset: 1_200, length: 300 },
       { index: 2, offset: 1_500, length: 900 },
     ]
-    expect(pageIndexAtViewportCenter(layouts, 100, 600)).toBe(0)
-    expect(pageIndexAtViewportCenter(layouts, 950, 600)).toBe(1)
-    expect(pageIndexAtViewportCenter(layouts, 1_400, 600)).toBe(2)
+    expect(visibleScrollingPage(layouts, 100, 600)).toBe(0)
+    expect(visibleScrollingPage(layouts, 950, 600)).toBe(1)
+    expect(visibleScrollingPage(layouts, 1_400, 600)).toBe(2)
+  })
+
+  it('recognizes short edge pages and ignores bounce when every page fits', () => {
+    const layouts = buildScrollingPageLayouts([0.2, 1, 0.2], 600, 0, 'horizontal')
+    expect(visibleScrollingPage(layouts, -20, 600)).toBe(0)
+    expect(visibleScrollingPage(layouts, 120, 600)).toBe(1)
+    expect(visibleScrollingPage(layouts, 239.8, 600)).toBe(2)
+    expect(visibleScrollingPage(layouts, 250, 600)).toBe(2)
+    expect(visibleScrollingPage(layouts, 10, 900)).toBeNull()
+    expect(visibleScrollingPage([], 0, 900)).toBeNull()
   })
 })
