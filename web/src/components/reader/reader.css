@@ -42,6 +42,7 @@
 }
 .reader-surface {
   display: flex;
+  isolation: isolate;
   position: relative;
   flex: 1;
   min-height: 0;
@@ -50,9 +51,18 @@
   user-select: none;
   cursor: pointer;
 }
+.reader-spread {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  background: #111113;
+  pointer-events: none;
+}
+.reader-spread[aria-hidden="true"] { visibility: hidden; }
 .reader-surface img { pointer-events: none; }
 .reader-guide {
   display: grid;
+  z-index: 3;
   place-items: center;
   position: absolute;
   width: 36px;
@@ -183,3 +193,73 @@
   .reader-footer .ant-btn { width: 52px; }
   .reader-error { position: fixed; top: var(--reader-bar); background: #19191c; }
 }
+
+.reader-effects {
+  grid-auto-flow: row;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+}
+.reader-effects .reader-option { grid-column: span 2; }
+.reader-effects .reader-option:nth-child(n+4) { grid-column: span 3; }
+.reader-preview {
+  width: 100%;
+  cursor: pointer;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 24px;
+  padding: 12px;
+  margin: 0 0 10px;
+  background: #121215;
+  border-radius: 12px;
+  border: 1px solid #39393f;
+  color: #c1c1c9;
+}
+.reader-preview:hover { color: #fff; border-color: #60606a; }
+.reader-preview:focus-visible { outline: 2px solid #69b1ff; }
+.reader-replay { display: inline-flex; gap: 7px; align-items: center; font-size: 13px; }
+.reader-sample {
+  position: relative;
+  isolation: isolate;
+  width: 76px;
+  height: 96px;
+  flex: none;
+  overflow: hidden;
+  border-radius: 3px;
+}
+.reader-sample-page {
+  --ink: #263957;
+  --sky: #94cefc;
+  position: absolute;
+  inset: 0;
+  padding: 5px;
+  background: #fffbf4;
+  display: grid;
+  grid-template-columns: 2fr 3fr;
+  grid-template-rows: 3fr 2fr;
+  gap: 3px;
+}
+.reader-sample-page:last-child { --ink: #5d3546; --sky: #ffd075; opacity: 0; }
+.reader-sample-page strong {
+  display: grid;
+  place-items: center;
+  font-size: 21px;
+  color: #fff;
+  background: var(--ink);
+}
+.reader-sample-mountains {
+  grid-column: span 2;
+  position: relative;
+  background: radial-gradient(circle at 64% 40%, #fff9e8 9px, transparent 10px), var(--sky);
+}
+.reader-sample-page:last-child .reader-sample-mountains { transform: scaleX(-1); }
+.reader-sample-mountains::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--ink);
+  clip-path: polygon(0 80%, 33% 33%, 66% 73%, 84% 54%, 100% 74%, 100% 100%, 0 100%);
+}
+.reader-sample-lines {
+  background: repeating-linear-gradient(122deg, var(--ink) 0 3px, var(--sky) 3px 8px);
+}
+.reader-motion-note { color: #ababba; font-size: 13px; margin: 0 0 10px; }

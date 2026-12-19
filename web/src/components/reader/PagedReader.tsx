@@ -1,11 +1,12 @@
 import { DownOutlined, LeftOutlined, RightOutlined, UpOutlined } from '@ant-design/icons'
 import { Button } from 'antd'
-import { useEffect, useMemo, useRef, useState, type PointerEvent } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
   buildSpreads, isDoublePage, pageForTurn, spreadIndexForPage, type ReaderPreferences,
 } from '../../utils/readerLayout'
 import { onImgError } from './image'
+import { usePageTurn } from './usePageTurn'
 
 interface PagedReaderProps {
   uuid: string
@@ -20,7 +21,6 @@ export function PagedReader({ uuid, pageIndex, pageCount, preferences, paused, o
   const { t } = useTranslation()
   const [viewport, setViewport] = useState(() => [window.innerWidth, window.innerHeight])
   const [draft, setDraft] = useState<string | null>(null)
-  const pointer = useRef<{ id: number; x: number; y: number } | null>(null)
   const { pagedAxis, pagedLayout, firstPageAlone, pagedDirection, pagedFit } = preferences
   const vertical = pagedAxis === 'vertical'
   const rtl = !vertical && pagedDirection === 'rtl'
@@ -29,21 +29,17 @@ export function PagedReader({ uuid, pageIndex, pageCount, preferences, paused, o
     [pageCount, doublePage, firstPageAlone])
   const index = spreadIndexForPage(pageIndex, doublePage, firstPageAlone)
   const pages = spreads[index]
-  const images = pagedDirection === 'rtl' ? [...pages].reverse() : pages
+  const first = Math.max(0, index - 1)
   const previous = spreads[index - 1]?.[0]
   const next = spreads[index + 1] ? pageForTurn(spreads[index + 1], pageCount)
     : pageIndex < pageCount - 1 ? pageCount - 1 : undefined
   const target = (forward: boolean) => forward ? next : previous
-  const turn = (forward: boolean) => {
-    const page = target(forward)
-    if (page !== undefined) onPageChange(page)
-  }
+  const { turn, reset, currentSpread, surface } = usePageTurn({
+    pageIndex, previous, next, vertical, rtl, preferences, paused, onPageChange,
+  })
 
   useEffect(() => {
-    const resize = () => {
-      pointer.current = null
-      setViewport([window.innerWidth, window.innerHeight])
-    }
+    const resize = () => setViewport([window.innerWidth, window.innerHeight])
     window.addEventListener('resize', resize)
     return () => window.removeEventListener('resize', resize)
   }, [])
@@ -66,31 +62,7 @@ export function PagedReader({ uuid, pageIndex, pageCount, preferences, paused, o
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [paused, rtl, previous, next, onPageChange])
-
-  // Handle taps and swipes once, on pointer release. Never turn during a pinch or browser zoom.
-  const start = (event: PointerEvent<HTMLElement>) => {
-    pointer.current = null
-    if (paused || !event.isPrimary || event.button !== 0 || (window.visualViewport?.scale ?? 1) > 1) return
-    event.currentTarget.setPointerCapture(event.pointerId)
-    pointer.current = { id: event.pointerId, x: event.clientX, y: event.clientY }
-  }
-  const finish = (event: PointerEvent<HTMLElement>) => {
-    const origin = pointer.current
-    pointer.current = null
-    if (!origin || origin.id !== event.pointerId || paused || (window.visualViewport?.scale ?? 1) > 1) return
-    const dx = event.clientX - origin.x
-    const dy = event.clientY - origin.y
-    const distance = vertical ? dy : dx
-    const cross = vertical ? dx : dy
-    if (Math.abs(distance) >= 40 && Math.abs(distance) > Math.abs(cross)) {
-      turn((distance < 0) !== rtl)
-    } else if (Math.hypot(dx, dy) < 8) {
-      const rect = event.currentTarget.getBoundingClientRect()
-      const side = vertical ? event.clientY - rect.top > rect.height / 2 : event.clientX - rect.left > rect.width / 2
-      turn(side !== rtl)
-    }
-  }
+  }, [paused, rtl, turn])
 
   const arrow = (end: boolean) => vertical
     ? (end ? <DownOutlined /> : <UpOutlined />)
@@ -114,21 +86,34 @@ export function PagedReader({ uuid, pageIndex, pageCount, preferences, paused, o
     <div className="reader-paged">
       <main
         className={vertical ? 'reader-surface vertical' : 'reader-surface'}
-        onPointerDown={start} onPointerUp={finish} onPointerCancel={() => { pointer.current = null }}
+        {...surface}
         style={{ touchAction: vertical ? 'pan-x pinch-zoom' : 'pan-y pinch-zoom' }}
       >
-        {images.map((page, column) => (
-          <img
-            key={page} draggable={false}
-            src={`/api/file/mangas/${uuid}/pages/${page}`}
-            alt={`${t('reader.pageLabel')} ${page + 1}`}
-            style={{
-              width: `${100 / pages.length}%`, height: '100%', objectFit: pagedFit,
-              objectPosition: pages.length === 1 ? 'center' : column === 0 ? 'right' : 'left',
-            }}
-            onError={onImgError}
-          />
-        ))}
+        {spreads.slice(first, index + 2).map((spread, offset) => {
+          const images = pagedDirection === 'rtl' ? [...spread].reverse() : spread
+          const key = first + offset
+          return (
+            <div
+              key={key}
+              ref={key === index ? currentSpread : undefined}
+              className="reader-spread"
+              aria-hidden={key !== index}
+            >
+              {images.map((page, column) => (
+                <img
+                  key={page} draggable={false}
+                  src={`/api/file/mangas/${uuid}/pages/${page}`}
+                  alt={`${t('reader.pageLabel')} ${page + 1}`}
+                  style={{
+                    width: `${100 / images.length}%`, height: '100%', objectFit: pagedFit,
+                    objectPosition: images.length === 1 ? 'center' : column === 0 ? 'right' : 'left',
+                  }}
+                  onError={onImgError}
+                />
+              ))}
+            </div>
+          )
+        })}
         {target(rtl) !== undefined && <span className="reader-guide start">{arrow(false)}</span>}
         {target(!rtl) !== undefined && <span className="reader-guide end">{arrow(true)}</span>}
       </main>
@@ -140,6 +125,7 @@ export function PagedReader({ uuid, pageIndex, pageCount, preferences, paused, o
             value={draft ?? range}
             style={{ width: `${Math.max(5, range.length + 2)}ch` }}
             onFocus={event => {
+              reset()
               setDraft(String(pageIndex + 1))
               const input = event.currentTarget
               requestAnimationFrame(() => { if (document.activeElement === input) input.select() })
@@ -155,7 +141,10 @@ export function PagedReader({ uuid, pageIndex, pageCount, preferences, paused, o
             }}
             onBlur={event => {
               const requested = Number(event.currentTarget.value)
-              if (requested >= 1) onPageChange(Math.min(pageCount, requested) - 1)
+              if (requested >= 1) {
+                reset()
+                onPageChange(Math.min(pageCount, requested) - 1)
+              }
               setDraft(null)
             }}
           />

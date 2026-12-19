@@ -3,7 +3,10 @@ import {
 } from '@ant-design/icons'
 import { Drawer, Switch } from 'antd'
 import { useTranslation } from 'react-i18next'
-import { modePatch, READING_OPTIONS, type ReaderMode, type ReaderPreferences } from '../../utils/readerLayout'
+import {
+  modePatch, PAGE_ANIMATIONS, PAGE_ANIMATION_DURATIONS, READING_OPTIONS, type ReaderMode, type ReaderPreferences,
+} from '../../utils/readerLayout'
+import { TurnPreview } from './TurnPreview'
 
 const icons = {
   horizontalPages: <ColumnWidthOutlined />,
@@ -33,7 +36,8 @@ export function ReaderSettings({ open, onClose, mode, preferences, onChange }: R
     return (
       <fieldset className="reader-field">
         <legend>{t('reader.' + title)}</legend>
-        <div className="reader-options">
+        {key === 'pageAnimation' && <TurnPreview preferences={preferences} open={open} />}
+        <div className={key === 'pageAnimation' ? 'reader-options reader-effects' : 'reader-options'}>
           {options.map(([value, label]) => (
             <label key={label} className="reader-option">
               <input
@@ -95,6 +99,9 @@ export function ReaderSettings({ open, onClose, mode, preferences, onChange }: R
             </label>
           )}
           {choices('pagedFit', 'fit', [['contain', 'contain'], ['cover', 'cover']])}
+          {choices('pageAnimation', 'animation', PAGE_ANIMATIONS.map(effect => [effect, 'animation.' + effect]))}
+          {preferences.pageAnimation !== 'none' && choices('pageAnimationDuration', 'animationSpeed',
+            PAGE_ANIMATION_DURATIONS.map(ms => [ms, 'speed.' + ms]))}
         </>
       ) : (
         <>
