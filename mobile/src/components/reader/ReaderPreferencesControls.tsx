@@ -12,7 +12,11 @@ import { useReaderPreferences } from '@/providers/ReaderPreferencesContext'
 import type { ReaderPreferences } from '@/storage/readerPreferences'
 import { colors } from '@/theme/colors'
 import type { ReaderMode } from '@/utils/reader'
-import { modePatch, READING_OPTIONS } from '@/utils/readerLayout'
+import {
+  modePatch, PAGE_ANIMATIONS, PAGE_ANIMATION_DURATIONS, READING_OPTIONS,
+  type PageAnimation, type PageAnimationDuration,
+} from '@/utils/readerLayout'
+import { PageTurnPreview } from './PageTurnPreview'
 import { readerChrome } from './readerChrome'
 
 const modeLabels = {
@@ -21,6 +25,13 @@ const modeLabels = {
   verticalScroll: { label: '纵向滚动', icon: 'reorder-four-outline' },
   horizontalScroll: { label: '横向滚动', icon: 'albums-outline' },
 } as const
+
+const animationLabels: Record<PageAnimation, string> = {
+  none: '无动画', slide: '平移', cover: '覆盖', reveal: '揭开', fade: '淡入淡出',
+}
+const speedLabels: Record<PageAnimationDuration, string> = {
+  150: '快速', 250: '标准', 400: '舒缓',
+}
 
 interface ReaderPreferencesControlsProps {
   currentMode?: ReaderMode
@@ -156,6 +167,37 @@ export function ReaderPreferencesControls({
               value={preferences.pagedFit}
             />
           </PreferenceRow>
+          <PreferenceRow label="翻页动画" palette={palette}>
+            {status === 'ready' ? (
+              <PageTurnPreview
+                effect={preferences.pageAnimation}
+                duration={preferences.pageAnimationDuration}
+                vertical={axis === 'vertical'}
+                rtl={axis === 'horizontal' && preferences.pagedDirection === 'rtl'}
+                palette={palette}
+              />
+            ) : null}
+            <SegmentedControl
+              label="翻页动画"
+              disabled={disabled}
+              onChange={value => update('pageAnimation', value)}
+              options={PAGE_ANIMATIONS.map(value => ({ value, label: animationLabels[value] }))}
+              palette={palette}
+              value={preferences.pageAnimation}
+            />
+          </PreferenceRow>
+          {preferences.pageAnimation !== 'none' ? (
+            <PreferenceRow label="动画速度" palette={palette}>
+              <SegmentedControl
+                label="动画速度"
+                disabled={disabled}
+                onChange={value => update('pageAnimationDuration', value)}
+                options={PAGE_ANIMATION_DURATIONS.map(value => ({ value, label: speedLabels[value] }))}
+                palette={palette}
+                value={preferences.pageAnimationDuration}
+              />
+            </PreferenceRow>
+          ) : null}
         </>
       ) : (
         <>
@@ -263,22 +305,26 @@ function PreferenceRow({
 }
 
 function SegmentedControl<Value extends string | number | null>({
+  label,
   value,
   options,
   palette,
   disabled,
   onChange,
 }: {
+  label?: string
   value: Value
   options: Array<{ label: string; value: Value }>
   palette: Palette
   disabled: boolean
   onChange: (value: Value) => void
 }) {
+  const wrap = options.length > 4
   return (
     <View
+      accessibilityLabel={label}
       accessibilityRole="radiogroup"
-      style={[styles.segments, { backgroundColor: palette.inactive, borderColor: palette.border }]}
+      style={[styles.segments, wrap && styles.wrap, { backgroundColor: palette.inactive, borderColor: palette.border }]}
     >
       {options.map(option => {
         const selected = option.value === value
@@ -290,7 +336,7 @@ function SegmentedControl<Value extends string | number | null>({
             disabled={disabled}
             key={`${option.label}:${String(option.value)}`}
             onPress={() => onChange(option.value)}
-            style={[styles.segment, selected ? { backgroundColor: palette.active } : null]}
+            style={[styles.segment, wrap && styles.wrappedSegment, selected ? { backgroundColor: palette.active } : null]}
           >
             <Text style={[
               styles.segmentText,
@@ -365,6 +411,8 @@ const styles = StyleSheet.create({
     borderWidth: StyleSheet.hairlineWidth,
     borderRadius: 10,
   },
+  wrap: { flexWrap: 'wrap', rowGap: 3 },
+  wrappedSegment: { flexBasis: '30%' },
   segment: {
     minWidth: 0,
     minHeight: 44,

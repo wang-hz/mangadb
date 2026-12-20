@@ -1,7 +1,9 @@
 import { Image, type ImageProps } from 'expo-image'
 import { useCallback, useEffect, useState } from 'react'
 import { PixelRatio, Pressable, StyleSheet, Text, View } from 'react-native'
-import { Gesture, GestureDetector } from 'react-native-gesture-handler'
+import {
+  Gesture, GestureDetector, type GestureStateManager, type GestureTouchEvent, type PanGesture,
+} from 'react-native-gesture-handler'
 import Animated, {
   runOnJS,
   useAnimatedReaction,
@@ -31,6 +33,7 @@ interface ZoomableReaderImageProps extends Pick<
   width: number
   height: number
   gesturesEnabled: boolean
+  pagePan?: PanGesture
   doubleTapScale: 2 | 3 | null
   onTap: (x: number, y: number) => void
   onZoomChange?: (zoomed: boolean) => void
@@ -43,11 +46,17 @@ function clamp(value: number, minimum: number, maximum: number) {
   return Math.min(maximum, Math.max(minimum, value))
 }
 
+function rejectMultiTouchTap(event: GestureTouchEvent, manager: GestureStateManager) {
+  'worklet'
+  if (event.numberOfTouches > 1) manager.fail()
+}
+
 export function ZoomableReaderImage({
   accessibilityLabel,
   width,
   height,
   gesturesEnabled,
+  pagePan,
   doubleTapScale,
   onTap,
   onZoomChange,
@@ -130,6 +139,8 @@ export function ZoomableReaderImage({
       savedTranslateY.value = translateY.value
     })
 
+  if (pagePan) pinch.simultaneousWithExternalGesture(pagePan)
+
   const pan = Gesture.Pan()
     .enabled(zoomed && gesturesEnabled)
     .minPointers(1)
@@ -152,8 +163,11 @@ export function ZoomableReaderImage({
   const doubleTap = Gesture.Tap()
     .enabled(gesturesEnabled && doubleTapScale !== null)
     .numberOfTaps(2)
+    .maxDistance(10)
+    .onTouchesDown(rejectMultiTouchTap)
     .maxDuration(260)
-    .onEnd(() => {
+    .onEnd((_event, success) => {
+      if (!success) return
       const nextScale = scale.value > MIN_SCALE + 0.01
         ? MIN_SCALE
         : (doubleTapScale ?? 2)
@@ -168,11 +182,17 @@ export function ZoomableReaderImage({
       }
     })
 
+  // Paged tap zones belong to the full-screen viewport. During a turn,
+  // the local image coordinates move with the incoming spread.
+  const paged = Boolean(pagePan)
   const singleTap = Gesture.Tap()
     .enabled(gesturesEnabled)
     .numberOfTaps(1)
-    .onEnd(event => {
-      runOnJS(onTap)(event.x, event.y)
+    .maxDistance(10)
+    .onTouchesDown(rejectMultiTouchTap)
+    .onEnd((event, success) => {
+      if (!success) return
+      runOnJS(onTap)(paged ? event.absoluteX : event.x, paged ? event.absoluteY : event.y)
     })
 
   const gesture = Gesture.Race(

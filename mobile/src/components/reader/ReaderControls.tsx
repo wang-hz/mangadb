@@ -21,6 +21,7 @@ interface ReaderControlsProps {
     pages: readonly number[]
     previous: number | undefined
     next: number | undefined
+    onTurn: (delta: -1 | 1) => void
   }
   direction: PagedDirection
   pageIndex: number
@@ -69,10 +70,10 @@ export function ReaderControls({
           <View style={styles.progress}>
             {paging ? (
               <PageButton
-                label={rtl ? '下一页' : '上一页'}
+                delta={rtl ? 1 : -1}
                 target={rtl ? paging.next : paging.previous}
                 icon={paging.vertical ? 'chevron-up' : 'chevron-back'}
-                onJump={onJump}
+                onTurn={paging.onTurn}
               />
             ) : null}
             <ReaderProgressControls
@@ -85,10 +86,10 @@ export function ReaderControls({
             />
             {paging ? (
               <PageButton
-                label={rtl ? '上一页' : '下一页'}
+                delta={rtl ? -1 : 1}
                 target={rtl ? paging.previous : paging.next}
                 icon={paging.vertical ? 'chevron-down' : 'chevron-forward'}
-                onJump={onJump}
+                onTurn={paging.onTurn}
               />
             ) : null}
           </View>
@@ -98,20 +99,20 @@ export function ReaderControls({
   )
 }
 
-function PageButton({ label, target, onJump, icon }: {
-  label: string
+function PageButton({ delta, target, onTurn, icon }: {
+  delta: -1 | 1
   target: number | undefined
-  onJump: (index: number) => void
+  onTurn: (delta: -1 | 1) => void
   icon: 'chevron-back' | 'chevron-forward' | 'chevron-up' | 'chevron-down'
 }) {
   const disabled = target === undefined
   return (
     <Pressable
-      accessibilityLabel={label}
+      accessibilityLabel={delta === 1 ? '下一页' : '上一页'}
       accessibilityRole="button"
       accessibilityState={{ disabled }}
       disabled={disabled}
-      onPress={() => { if (target !== undefined) onJump(target) }}
+      onPress={() => { if (target !== undefined) onTurn(delta) }}
       style={[styles.button, disabled && styles.disabled]}
     >
       <Ionicons color="#ffffff" name={icon} size={23} />

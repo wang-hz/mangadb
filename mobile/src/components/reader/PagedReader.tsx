@@ -3,15 +3,17 @@ import { StatusBar } from 'expo-status-bar'
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   ActivityIndicator,
-  FlatList,
   Platform,
   Pressable,
   StyleSheet,
   Text,
   View,
 } from 'react-native'
+import { GestureDetector, type PanGesture } from 'react-native-gesture-handler'
 import type { ApiClient } from '@/api/client'
 import type { MangaDetail } from '@/api/types'
+import { PageTurnLayer } from '@/components/reader/PageTurnLayer'
+import { usePageTurn } from '@/components/reader/usePageTurn'
 import { ReaderControls } from '@/components/reader/ReaderControls'
 import { ZoomableReaderImage } from '@/components/reader/ZoomableReaderImage'
 import {
@@ -23,12 +25,7 @@ import { useScreenReaderEnabled } from '@/hooks/useScreenReaderEnabled'
 import type { StableViewport } from '@/hooks/useStableViewport'
 import type { ReaderPreferences } from '@/storage/readerPreferences'
 import { colors } from '@/theme/colors'
-import {
-  clampPageIndex,
-  displayIndexForPage,
-  pageDeltaForTap,
-  pageIndexesForDirection,
-} from '@/utils/reader'
+import { clampPageIndex, pageDeltaForTap } from '@/utils/reader'
 import {
   buildSpreads,
   isDoublePage,
@@ -71,13 +68,11 @@ export function PagedReader({
 }: PagedReaderProps) {
   const { width, height, scale, epoch } = viewport
   const screenReaderEnabled = useScreenReaderEnabled()
-  const listRef = useRef<FlatList<number>>(null)
   const mountedRef = useRef(true)
   const epochRef = useRef(epoch)
   epochRef.current = epoch
   const [controlsVisible, setControlsVisible] = useState(true)
   const [progressInteracting, setProgressInteracting] = useState(false)
-  const explicitJumpRef = useRef(false)
   const [zoomedPages, setZoomedPages] = useState<number[]>([])
   const [zoomReset, setZoomReset] = useState(0)
   const firstPageReportedRef = useRef(false)
@@ -97,16 +92,12 @@ export function PagedReader({
     () => buildSpreads(pageCount, doublePage, firstPageAlone),
     [pageCount, doublePage, firstPageAlone],
   )
-  const spreadIndexes = useMemo(
-    () => pageIndexesForDirection(spreads.length, direction),
-    [spreads.length, direction],
-  )
   const spreadIndex = spreadIndexForPage(pageIndex, doublePage, firstPageAlone)
   const currentSpread = spreads[spreadIndex] ?? []
   const previous = spreads[spreadIndex - 1]?.[0]
   const nextSpread = spreads[spreadIndex + 1]
   // A jump or rotation can place the reader on the first page of the last
-  // pair. Allow an explicit forward turn to finish without moving the list.
+  // pair. Allow an explicit forward turn to finish without moving the spread.
   const next = nextSpread
     ? pageForTurn(nextSpread, pageCount)
     : pageIndex < pageCount - 1 ? pageCount - 1 : undefined
@@ -141,27 +132,35 @@ export function PagedReader({
     return () => clearTimeout(timeout)
   }, [controlsVisible, progressInteracting, modalVisible, pageIndex, preferences.controlsAutoHideMs])
 
-  const scrollToPage = (nextIndex: number, animated = true) => {
-    if (!isCurrentEpoch(epoch)) return
-    explicitJumpRef.current = false
-    const target = spreadIndexForPage(nextIndex, doublePage, firstPageAlone)
-    listRef.current?.scrollToIndex({
-      index: displayIndexForPage(target, spreads.length, direction),
-      animated,
-    })
+  const { pan, origin, position, effect, turn, reset } = usePageTurn({
+    spreadIndex, previous, next, nextInPlace: !nextSpread,
+    vertical, rtl: direction === 'rtl', extent, epoch,
+    animation: preferences.pageAnimation,
+    duration: preferences.pageAnimationDuration,
+    disableDrag: screenReaderEnabled || pageZoomed,
+    paused: modalVisible || progressInteracting,
+    onPageChange,
+  })
+
+  const resetZoom = () => {
+    if (!pageZoomed) return
+    setZoomedPages([])
+    setZoomReset(value => value + 1)
   }
 
   const jumpToPage = (nextIndex: number) => {
     if (!isCurrentEpoch(epoch)) return
     const clamped = clampPageIndex(nextIndex, pageCount)
-    if (pageZoomed) {
-      setZoomedPages([])
-      setZoomReset(value => value + 1)
-    }
-    scrollToPage(clamped, false)
-    explicitJumpRef.current = true
+    resetZoom()
+    reset(spreadIndexForPage(clamped, doublePage, firstPageAlone))
     onPageChange(clamped)
     setControlsVisible(true)
+  }
+
+  const turnPage = (delta: -1 | 1) => {
+    if (!isCurrentEpoch(epoch)) return
+    resetZoom()
+    turn(delta)
   }
 
   const handlePageTap = (x: number, y: number) => {
@@ -174,82 +173,68 @@ export function PagedReader({
     const delta = pageDeltaForTap(direction, position < 0.32 ? 'left' : 'right')
     const target = delta > 0 ? next : previous
     if (target === undefined) setControlsVisible(true)
-    else if (currentSpread.includes(target)) jumpToPage(target)
-    else scrollToPage(target)
+    else turnPage(delta)
   }
 
   return (
     <View style={styles.root}>
       <StatusBar hidden={!controlsVisible} style="light" />
-      <FlatList
-        data={spreadIndexes}
-        decelerationRate="fast"
-        getItemLayout={(_, index) => ({ length: extent, offset: extent * index, index })}
-        horizontal={!vertical}
-        initialNumToRender={1}
-        initialScrollIndex={displayIndexForPage(spreadIndex, spreads.length, direction)}
-        key={`${preferences.pagedAxis}:${direction}:${doublePage}:${firstPageAlone}:${epoch}`}
-        keyExtractor={index => String(index)}
-        maxToRenderPerBatch={1}
-        onScrollBeginDrag={() => { if (isCurrentEpoch(epoch)) explicitJumpRef.current = false }}
-        onMomentumScrollEnd={event => {
-          if (!isCurrentEpoch(epoch) || explicitJumpRef.current) return
-          const { x, y } = event.nativeEvent.contentOffset
-          const displayIndex = clampPageIndex(Math.round((vertical ? y : x) / extent), spreads.length)
-          const target = spreadIndexes[displayIndex]
-          if (target === undefined || target === spreadIndex) return
-          const spread = spreads[target]
-          if (spread) onPageChange(pageForTurn(spread, pageCount))
-        }}
-        pagingEnabled
-        ref={listRef}
-        removeClippedSubviews={Platform.OS === 'android'}
-        renderItem={({ item }) => {
-          const spread = spreads[item]
-          if (!spread) return null
-          const pages = preferences.pagedDirection === 'rtl' ? [...spread].reverse() : spread
-          const pageWidth = width / pages.length
-          return (
-            <View style={{ flexDirection: 'row', width, height }}>
-              {pages.map((index, column) => (
-                <ReaderPage
-                  key={index}
-                  api={api}
-                  contentFit={preferences.pagedFit}
-                  contentPosition={pages.length === 1 ? 'center' : column === 0 ? 'right' : 'left'}
-                  doubleTapScale={preferences.doubleTapZoomScale}
-                  height={height}
-                  gesturesEnabled={!screenReaderEnabled}
-                  index={index}
-                  manga={manga}
-                  localUri={localPageUris?.[index]}
-                  onPageLoad={recordPageLoad}
-                  onRefreshMetadata={onRefreshMetadata}
-                  onTap={(x, y) => handlePageTap(x + column * pageWidth, y)}
-                  onZoomChange={zoomed => updateZoom(index, zoomed)}
-                  pixelScale={scale}
-                  viewportEpoch={epoch}
-                  zoomReset={zoomReset}
-                  serverUrl={serverUrl}
-                  userUuid={userUuid}
-                  width={pageWidth}
-                />
-              ))}
-            </View>
-          )
-        }}
-        scrollEnabled={!pageZoomed}
-        showsHorizontalScrollIndicator={false}
-        showsVerticalScrollIndicator={false}
-        windowSize={3}
-        testID={`paged-reader-list-${epoch}`}
-      />
+      <GestureDetector gesture={pan}>
+        <View style={styles.surface} testID={`paged-reader-${epoch}`} collapsable={false}>
+          {[spreadIndex - 1, spreadIndex, spreadIndex + 1].map(item => {
+            const spread = spreads[item]
+            if (!spread) return null
+            const active = item === spreadIndex
+            const pages = preferences.pagedDirection === 'rtl' ? [...spread].reverse() : spread
+            const pageWidth = width / pages.length
+            return (
+              <PageTurnLayer
+                key={item}
+                index={item}
+                active={active}
+                vertical={vertical}
+                rtl={direction === 'rtl'}
+                extent={extent}
+                origin={origin}
+                position={position}
+                effect={effect}
+              >
+                {pages.map((index, column) => (
+                  <ReaderPage
+                    key={index}
+                    api={api}
+                    contentFit={preferences.pagedFit}
+                    contentPosition={pages.length === 1 ? 'center' : column === 0 ? 'right' : 'left'}
+                    doubleTapScale={preferences.doubleTapZoomScale}
+                    height={height}
+                    gesturesEnabled={active && !screenReaderEnabled}
+                    pagePan={pan}
+                    index={index}
+                    manga={manga}
+                    localUri={localPageUris?.[index]}
+                    onPageLoad={recordPageLoad}
+                    onRefreshMetadata={onRefreshMetadata}
+                    onTap={handlePageTap}
+                    onZoomChange={zoomed => updateZoom(index, zoomed)}
+                    pixelScale={scale}
+                    viewportEpoch={epoch}
+                    zoomReset={zoomReset}
+                    serverUrl={serverUrl}
+                    userUuid={userUuid}
+                    width={pageWidth}
+                  />
+                ))}
+              </PageTurnLayer>
+            )
+          })}
+        </View>
+      </GestureDetector>
       {controlsVisible ? (
         <ReaderControls
           key={epoch}
           manga={manga} api={api} serverUrl={serverUrl} userUuid={userUuid}
           localPageUris={localPageUris} direction={direction}
-          paging={{ vertical, pages: currentSpread, previous, next }}
+          paging={{ vertical, pages: currentSpread, previous, next, onTurn: turnPage }}
           pageIndex={pageIndex}
           onBack={onBack} onOpenSettings={onOpenSettings} onOpenInfo={onOpenInfo}
           onJump={jumpToPage}
@@ -269,6 +254,7 @@ interface ReaderPageProps {
   width: number
   height: number
   gesturesEnabled: boolean
+  pagePan: PanGesture
   onPageLoad: (index: number, durationMs: number) => void
   onRefreshMetadata: () => Promise<void>
   onTap: (x: number, y: number) => void
@@ -291,6 +277,7 @@ const ReaderPage = memo(function ReaderPage({
   width,
   height,
   gesturesEnabled,
+  pagePan,
   onPageLoad,
   onRefreshMetadata,
   onTap,
@@ -353,6 +340,7 @@ const ReaderPage = memo(function ReaderPage({
               contentPosition={contentPosition}
               doubleTapScale={doubleTapScale}
               gesturesEnabled={gesturesEnabled}
+              pagePan={pagePan}
               height={height}
               enforceEarlyResizing={Platform.OS === 'ios'}
               key={attempt}
@@ -389,7 +377,7 @@ const ReaderPage = memo(function ReaderPage({
           )
         : (
             <Pressable
-              onPress={event => onTap(event.nativeEvent.locationX, event.nativeEvent.locationY)}
+              onPress={event => onTap(event.nativeEvent.pageX, event.nativeEvent.pageY)}
               style={[styles.pageFailure, { width, height }]}
             >
               <Ionicons color="#a3a3a3" name="image-outline" size={42} />
@@ -448,6 +436,7 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: colors.reader,
   },
+  surface: { flex: 1, overflow: 'hidden' },
   page: {
     alignItems: 'center',
     justifyContent: 'center',

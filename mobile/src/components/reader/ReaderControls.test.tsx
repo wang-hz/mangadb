@@ -21,7 +21,7 @@ function renderControls(patch: Partial<React.ComponentProps<typeof ReaderControl
   const props = {
     manga, api: new ApiClient('https://example.com', { token: 'token' }),
     serverUrl: 'https://example.com', userUuid: 'user-1',
-    paging: { pages: [1], previous: 0, next: 2, vertical: false },
+    paging: { pages: [1], previous: 0, next: 2, vertical: false, onTurn: jest.fn() },
     direction: 'ltr' as const, pageIndex: 1,
     onBack: jest.fn(), onOpenInfo: jest.fn(), onOpenSettings: jest.fn(),
     onJump: jest.fn(), onInteractionChange: jest.fn(), ...patch,
@@ -61,8 +61,9 @@ describe('ReaderControls', () => {
 
     fireEvent.press(screen.getByLabelText('上一页'))
     fireEvent.press(screen.getByLabelText('下一页'))
-    expect(props.onJump).toHaveBeenNthCalledWith(1, 0)
-    expect(props.onJump).toHaveBeenNthCalledWith(2, 2)
+    expect(props.paging?.onTurn).toHaveBeenNthCalledWith(1, -1)
+    expect(props.paging?.onTurn).toHaveBeenNthCalledWith(2, 1)
+    expect(props.onJump).not.toHaveBeenCalled()
   })
 
   it('keeps page jumps available and releases the interaction lock on close and unmount', () => {
@@ -85,7 +86,7 @@ describe('ReaderControls', () => {
     const single = renderControls({
       pageIndex: 0,
       manga: { ...manga, pages: ['0.jpg'] },
-      paging: { pages: [0], previous: undefined, next: undefined, vertical: false },
+      paging: { pages: [0], previous: undefined, next: undefined, vertical: false, onTurn: jest.fn() },
     })
     expect(screen.getByLabelText('上一页')).toBeDisabled()
     expect(screen.getByLabelText('下一页')).toBeDisabled()
