@@ -23,6 +23,26 @@ vertical scrolling. Settings changes apply immediately and roll back on failure.
   saves the first logical page in the new spread, or the last source page for
   the final spread. See [reading progress](../docs/reading-progress.md).
 
+## Page turns
+
+- Choose None, Slide, Cover, Reveal or Fade in either settings view. Cover slides
+  the next spread over the current one. Reveal moves the current spread away.
+  Slide moves both together and is the default. Fast, Standard and Slow take
+  150, 250 and 400 ms respectively. The default is Standard.
+- Changing the effect or speed plays a sample in the
+  [animation settings](../docs/reader/app-animation.png). Tap the sample to replay it.
+  System reduced motion makes the preview and reader switch instantly while
+  keeping the selected preferences. None hides the speed selector.
+- Only the current spread and its immediate neighbors are mounted. Dragging
+  moves a whole spread along the reading axis. Release after a quarter of the
+  viewport, or flick at least 24 points at 600 points per second or faster
+  in the same direction. Shorter drags return to the original spread. Timing
+  scales with the distance remaining.
+- Taps and buttons animate one turn and queue at most one further turn.
+  Confirmation updates the logical page once. Interrupting a transition drops
+  pending input and retains the confirmed page. Numeric jumps, progress,
+  thumbnails and position restoration go directly to the selected page.
+
 ## Floating reading controls
 
 - All four options share a dark floating header and bottom panel inside the safe area.
@@ -49,7 +69,7 @@ vertical scrolling. Settings changes apply immediately and roll back on failure.
   Worklets versions.
 - Pinch zoom is bounded from 1× to 4×. One-finger image panning is enabled only
   after zooming.
-- While an image is zoomed, the parent horizontal or vertical list is disabled.
+- While an image is zoomed, page dragging or continuous scrolling is disabled.
   Resetting to fit re-enables normal page navigation.
 - Double tap can be disabled or configured to toggle between fit and 2×/3×. A
   visible 44×44 reset control and accessibility increment/decrement actions

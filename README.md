@@ -64,12 +64,13 @@ The server runs at `http://localhost:3000` by default. On first launch you will 
 Open the gear in the web reader or the sliders in the app. The app also offers the same options under **设置 → 阅读设置**.
 
 - **Horizontal or vertical paging** supports single pages, two-page spreads and automatic pairing in landscape. Keep the first image separate for covers, or switch it off to pair pages 1 and 2. Use **Fit to screen** for the full image or **Fill screen** to crop it to the available space.
+- **Page animation** offers None, Slide, Cover, Reveal and Fade. Slide at Standard speed (250 ms) is the default. Choose Fast (150 ms) or Slow (400 ms) to change the timing. Changing either setting previews the effect. Tap the sample to replay it. None hides the speed control and keeps your last speed. System reduced motion makes page changes instant.
 - **Vertical or horizontal scrolling** lets you set the image width or height and the space between pages. In the web reader, a mouse wheel also moves the horizontal strip.
 - For right-to-left manga, choose **Right to left** in either horizontal mode. Vertical paging always advances downwards and lets you choose the order within each pair.
 
-The server syncs the original page number and whether you were paging or scrolling. Each browser or app remembers its own layout and direction, so a desktop spread can reopen on the same page in single-page mode on your phone.
+The server syncs the original page number and whether you were paging or scrolling. Each browser or app remembers its own layout, direction and animation settings, so a desktop spread can reopen on the same page in single-page mode on your phone.
 
-[Web settings](docs/reader/web-settings.png) · [Two-page view](docs/reader/web-spread.png)
+[Web settings](docs/reader/web-settings.png) · [Page animation settings](docs/reader/web-animation.png) · [Cover mid-turn](docs/reader/web-cover.png) · [Two-page view](docs/reader/web-spread.png)
 
 ## Expo Mobile App
 

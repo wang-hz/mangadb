@@ -7,8 +7,8 @@ device-local. OPDS clients do not participate in this protocol.
 
 Horizontal and vertical paging both send `paged`. Both continuous directions send
 `scroll`. The web URL keeps `mode=flip` or `mode=scroll`. Direction, axis, pairing,
-image size and spacing are local preferences. New books start in the device's
-default mode unless an explicit route overrides it.
+image size, spacing, page animation and speed are local preferences. New books
+start in the device's default mode unless an explicit route overrides it.
 
 A turn to a two-page spread saves its first logical page, except that turning
 to the final spread saves the final page and completes the book. Jumping to an
@@ -16,6 +16,11 @@ exact page, restoring progress, rotating the screen or changing the layout
 preserves the source index, even when a second page appears beside it. From
 the penultimate page in an already visible final pair, the next button can
 still advance to the last page.
+
+The reader records an accepted turn once, as soon as the destination is confirmed.
+Closing the book or rotating the screen during the animation preserves that page.
+Previewing an effect, dragging a page partway or cancelling a turn leaves the
+saved position unchanged.
 
 The same test book is shown on [page 2 in the previous web reader](reader/web-before.png)
 and [pages 2–3 in the new two-page view](reader/web-spread.png). Both positions
