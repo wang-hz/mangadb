@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { afterEach, beforeEach, mock, test } from 'node:test';
-import { FavoriteClockError, getFavorites, postFavorite, type FavoriteOperation } from './favorites';
+import { deleteFolder, FavoriteClockError, getFavorites, postFavorite, saveFolder, type FavoriteOperation } from './favorites';
 import { api } from './index';
 
 const userUuid = 'c51d8133-967e-43ed-914c-18d48f23793d';
@@ -104,4 +104,27 @@ test('unfiltered catalog requests keep their existing cache behavior', async () 
   });
   await api.getMangas({ page: 1, limit: 10, favoriteOnly: false });
   assert.equal(fetcher.mock.callCount(), 1);
+});
+
+test('folder writes send only names, and folder filters use the signed-in account', async () => {
+  const signal = new AbortController().signal;
+  const folder = { uuid: operation.uuid, name: 'Books', createdAt: serverTime, updatedAt: serverTime };
+  const base = '/api/mangadb/favorites/folders';
+  const requests: unknown[] = [];
+  mock.method(globalThis, 'fetch', async (url: string, options: RequestInit) => {
+    assert.equal(new Headers(options.headers).get('X-MangaDB-User'), userUuid);
+    assert.equal(options.cache, 'no-store');
+    requests.push([url, options.method, options.body && JSON.parse(options.body as string)]);
+    return options.method === 'DELETE' ? new Response(null, { status: 204 }) : Response.json(folder);
+  });
+  await saveFolder(userUuid, signal, folder.name);
+  await saveFolder(userUuid, signal, 'New', folder.uuid);
+  await api.getMangas({ page: 1, limit: 10, favoriteFolderUuid: folder.uuid }, userUuid);
+  await deleteFolder(userUuid, signal, folder.uuid);
+  assert.deepEqual(requests, [
+    [base, 'POST', { name: 'Books' }],
+    [base + '/' + folder.uuid, 'PATCH', { name: 'New' }],
+    ['/api/mangadb/mangas?page=1&limit=10&favoriteOnly=true&favoriteFolderUuid=' + folder.uuid, undefined, undefined],
+    [base + '/' + folder.uuid, 'DELETE', undefined],
+  ]);
 });

@@ -10,16 +10,17 @@ async function getCatalogPage<T>(url: string, favoriteOnly?: boolean, userUuid?:
 }
 
 export const api = {
-  getMangas(params: { page: number; limit: number; search?: string; sortBy?: string; sortOrder?: string; favoriteOnly?: boolean }, userUuid?: string) {
+  getMangas(params: { page: number; limit: number; search?: string; sortBy?: string; sortOrder?: string; favoriteOnly?: boolean; favoriteFolderUuid?: string }, userUuid?: string) {
     const q = new URLSearchParams({
       page: String(params.page),
       limit: String(params.limit),
       ...(params.search ? { search: params.search } : {}),
       ...(params.sortBy ? { sortBy: params.sortBy } : {}),
       ...(params.sortOrder ? { sortOrder: params.sortOrder } : {}),
-      ...(params.favoriteOnly ? { favoriteOnly: 'true' } : {}),
+      ...(params.favoriteOnly || params.favoriteFolderUuid ? { favoriteOnly: 'true' } : {}),
+      ...(params.favoriteFolderUuid ? { favoriteFolderUuid: params.favoriteFolderUuid } : {}),
     })
-    return getCatalogPage<Manga>(`${BASE}/mangas?${q}`, params.favoriteOnly, userUuid)
+    return getCatalogPage<Manga>(`${BASE}/mangas?${q}`, Boolean(params.favoriteOnly || params.favoriteFolderUuid), userUuid)
   },
 
   getManga(uuid: string) {

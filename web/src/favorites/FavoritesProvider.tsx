@@ -1,6 +1,9 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useLocation } from 'react-router-dom'
-import { FavoriteClockError, getFavorites, postFavorite, type FavoriteKind, type FavoriteOperation } from '../api/favorites'
+import {
+  deleteFolder, FavoriteClockError, getFavorites, postFavorite, saveFolder,
+  type FavoriteFolder, type FavoriteKind, type FavoriteOperation,
+} from '../api/favorites'
 import { createOperationId } from '../utils/operationId'
 
 type FavoriteEntries = Record<FavoriteKind, ReadonlySet<string>>
@@ -16,10 +19,13 @@ interface Session {
 interface FavoritesContextValue {
   userUuid: string
   entries: FavoriteEntries | null
+  folders: FavoriteFolder[]
+  editFolder: (name: string, uuid?: string) => Promise<string>
+  removeFolder: (uuid: string) => Promise<void>
   pending: ReadonlySet<string>
   loadError: boolean
   refresh: () => Promise<void>
-  setFavorite: (kind: FavoriteKind, uuid: string, favorite: boolean) => Promise<void>
+  setFavorite: (kind: FavoriteKind, uuid: string, favorite: boolean, folderUuids?: string[]) => Promise<void>
 }
 
 const Context = createContext<FavoritesContextValue | null>(null)
@@ -43,6 +49,7 @@ function operationTime(session: Session): string {
 export function FavoritesProvider({ userUuid, children }: { userUuid: string; children: ReactNode }) {
   const { pathname } = useLocation()
   const [entries, setEntries] = useState<FavoriteEntries | null>(null)
+  const [folders, setFolders] = useState<FavoriteFolder[]>([])
   const [pending, setPending] = useState<ReadonlySet<string>>(new Set())
   const [loadError, setLoadError] = useState(false)
   const sessionRef = useRef<Session | null>(null)
@@ -60,6 +67,16 @@ export function FavoritesProvider({ userUuid, children }: { userUuid: string; ch
         const manga = reconcile(previous?.manga, snapshot.mangaUuids)
         const tag = reconcile(previous?.tag, snapshot.tagUuids)
         return previous?.manga === manga && previous.tag === tag ? previous : { manga, tag }
+      })
+      setFolders(previous => {
+        const byId = new Map(previous.map(folder => [folder.uuid, folder]))
+        const next = (snapshot.folders ?? []).map(folder => {
+          const old = byId.get(folder.uuid)
+          return old && old.updatedAt === folder.updatedAt && old.name === folder.name &&
+            old.mangaUuids.length === folder.mangaUuids.length && old.mangaUuids.every((id, i) => id === folder.mangaUuids[i])
+            ? old : folder
+        })
+        return previous.length === next.length && previous.every((folder, i) => folder === next[i]) ? previous : next
       })
       setLoadError(false)
     } catch {
@@ -96,10 +113,11 @@ export function FavoritesProvider({ userUuid, children }: { userUuid: string; ch
 
   useEffect(() => { void refresh() }, [pathname, refresh])
 
-  const setFavorite = useCallback(async (kind: FavoriteKind, uuid: string, favorite: boolean) => {
+  const write = useCallback(async <T,>(key: string, send: (session: Session, signal: AbortSignal) => Promise<T>) => {
     const session = sessionRef.current
-    const key = `${kind}:${uuid}`
-    if (!session || session.offset === null || session.controller.signal.aborted || session.pending.has(key)) return
+    if (!session || session.offset === null || session.controller.signal.aborted || session.pending.has(key)) {
+      throw new Error('Favorites unavailable')
+    }
     const signal = session.controller.signal
     session.pending.add(key)
     setPending(new Set(session.pending))
@@ -107,8 +125,26 @@ export function FavoritesProvider({ userUuid, children }: { userUuid: string; ch
     session.read?.abort()
     session.read = null
     try {
+      return await send(session, signal)
+    } finally {
+      if (!signal.aborted) {
+        session.pending.delete(key)
+        setPending(new Set(session.pending))
+        await refresh()
+      }
+    }
+  }, [refresh])
+
+  const editFolder = useCallback((name: string, uuid?: string) =>
+    write('folders', async (_, signal) => (await saveFolder(userUuid, signal, name, uuid)).uuid), [userUuid, write])
+
+  const removeFolder = useCallback((uuid: string) =>
+    write('folders', (_, signal) => deleteFolder(userUuid, signal, uuid)), [userUuid, write])
+
+  const setFavorite = useCallback((kind: FavoriteKind, uuid: string, favorite: boolean, folderUuids?: string[]) =>
+    write(`${kind}:${uuid}`, async (session, signal) => {
       const operation: FavoriteOperation = {
-        kind, uuid, favorite, updatedAt: operationTime(session), operationId: createOperationId(),
+        kind, uuid, favorite, folderUuids, updatedAt: operationTime(session), operationId: createOperationId(),
       }
       const result = await postFavorite(userUuid, operation, signal).catch(error => {
         if (!(error instanceof FavoriteClockError) || signal.aborted) throw error
@@ -129,19 +165,14 @@ export function FavoritesProvider({ userUuid, children }: { userUuid: string; ch
           return { ...previous, [kind]: updated }
         })
       }
-      if (saved?.favorite !== favorite) throw new Error('Favorite change was not applied')
-    } catch (error) {
-      if (!signal.aborted) throw error
-    } finally {
-      if (!signal.aborted) {
-        session.pending.delete(key)
-        setPending(new Set(session.pending))
-        void refresh()
+      if (saved?.favorite !== favorite || (folderUuids && saved.operationId !== operation.operationId)) {
+        throw new Error('Favorite change was not applied')
       }
-    }
-  }, [refresh, userUuid])
+    }), [write, userUuid])
 
-  const value = useMemo(() => ({ userUuid, entries, pending, loadError, refresh, setFavorite }), [userUuid, entries, pending, loadError, refresh, setFavorite])
+  const value = useMemo(() => ({
+    userUuid, entries, folders, pending, loadError, refresh, setFavorite, editFolder, removeFolder,
+  }), [userUuid, entries, folders, pending, loadError, refresh, setFavorite, editFolder, removeFolder])
   return <Context.Provider value={value}>{children}</Context.Provider>
 }
 

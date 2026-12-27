@@ -20,6 +20,17 @@ const zhTW = {
   'favorite.loadError': '無法載入收藏，點擊重試',
   'favorite.saveError': '無法更新收藏，請重試',
 
+  'folder.manage': '收藏夾',
+  'folder.choose': '選擇收藏夾（可複選）',
+  'folder.edit': '編輯收藏',
+  'folder.name': '收藏夾名稱',
+  'folder.new': '新增收藏夾',
+  'folder.rename': '重新命名',
+  'folder.all': '全部收藏',
+  'folder.delete': '刪除「{{name}}」？',
+  'folder.deleteHint': '只會移除此夾中的收藏，不會刪除漫畫或影響其他收藏夾。',
+  'folder.duplicate': '已有同名收藏夾',
+
   'nav.manga': '漫畫',
   'nav.tags': '標籤',
 

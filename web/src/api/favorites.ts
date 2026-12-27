@@ -4,7 +4,16 @@ const BASE = '/api/mangadb/favorites'
 
 export type FavoriteKind = 'manga' | 'tag'
 
+export interface FavoriteFolder {
+  uuid: string
+  name: string
+  createdAt: string
+  updatedAt: string
+  mangaUuids: string[]
+}
+
 interface FavoriteSnapshot {
+  folders: FavoriteFolder[]
   mangaUuids: string[]
   tagUuids: string[]
   serverTime: string
@@ -14,6 +23,7 @@ interface FavoriteTarget { kind: FavoriteKind; uuid: string }
 
 export interface FavoriteOperation extends FavoriteTarget {
   favorite: boolean
+  folderUuids?: string[]
   updatedAt: string
   operationId: string
 }
@@ -51,4 +61,17 @@ export async function postFavorite(userUuid: string, operation: FavoriteOperatio
     }
     throw error
   }
+}
+
+export function saveFolder(userUuid: string, signal: AbortSignal, name: string, uuid?: string) {
+  return requestForUser<Omit<FavoriteFolder, 'mangaUuids'>>(`${BASE}/folders${uuid ? '/' + uuid : ''}`, userUuid, {
+    method: uuid ? 'PATCH' : 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ name }),
+    signal,
+  })
+}
+
+export function deleteFolder(userUuid: string, signal: AbortSignal, uuid: string) {
+  return requestForUser<void>(`${BASE}/folders/${uuid}`, userUuid, { method: 'DELETE', signal })
 }

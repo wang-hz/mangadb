@@ -20,6 +20,17 @@ const en = {
   'favorite.loadError': 'Could not load favorites. Click to retry',
   'favorite.saveError': 'Could not update favorites. Please try again',
 
+  'folder.manage': 'Favorite folders',
+  'folder.choose': 'Choose one or more folders',
+  'folder.edit': 'Edit favorites',
+  'folder.name': 'Folder name',
+  'folder.new': 'New folder',
+  'folder.rename': 'Rename',
+  'folder.all': 'All favorites',
+  'folder.delete': 'Delete “{{name}}”?',
+  'folder.deleteHint': 'Only favorites in this folder will be removed. Your manga and other folders will stay intact.',
+  'folder.duplicate': 'A folder with this name already exists',
+
   'nav.manga': 'Manga',
   'nav.tags': 'Tags',
 

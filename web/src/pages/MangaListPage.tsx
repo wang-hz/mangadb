@@ -1,5 +1,5 @@
-import { AppstoreOutlined, BarsOutlined, SearchOutlined } from '@ant-design/icons'
-import { Grid, Input, Pagination, Segmented, Select, Space, Table } from 'antd'
+import { AppstoreOutlined, BarsOutlined, FolderOutlined, SearchOutlined } from '@ant-design/icons'
+import { Button, Grid, Input, Pagination, Segmented, Select, Space, Table } from 'antd'
 import type { TableColumnsType, TablePaginationConfig } from 'antd'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -7,6 +7,8 @@ import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-do
 import { api } from '../api'
 import FavoriteButton from '../components/FavoriteButton'
 import FavoriteFilterButton from '../components/FavoriteFilterButton'
+import FavoriteFolderDialog from '../components/FavoriteFolderDialog'
+import { useFavorites } from '../favorites/FavoritesProvider'
 import MangaGrid from '../components/MangaGrid'
 import { useFavoriteFilter } from '../hooks/useFavoriteFilter'
 import { usePageSize } from '../hooks/usePageSize'
@@ -42,12 +44,14 @@ export default function MangaListPage() {
   const [searchInput, setSearchInput] = useState(search)
   const [sortBy, sortOrder] = sort.split('-') as [SortBy, SortOrder]
   const [viewMode, handleViewModeChange] = useViewMode()
-  const { favoriteOnly, favoriteScope, toggleFavoriteOnly, clampFavoritePage, userUuid } = useFavoriteFilter('manga', page, pageSize, searchParams, setSearchParams)
+  const [managing, setManaging] = useState(false)
+  const { entries, loadError, refresh } = useFavorites()
+  const { folder, filterByFolder, favoriteOnly, favoriteScope, toggleFavoriteOnly, clampFavoritePage, userUuid } = useFavoriteFilter('manga', page, pageSize, searchParams, setSearchParams)
 
   useEffect(() => { setSearchInput(search) }, [search])
 
   const { items: data, total, loading } = usePagedData(
-    () => api.getMangas({ page, limit: pageSize, search: search || undefined, sortBy, sortOrder, favoriteOnly }, userUuid),
+    () => api.getMangas({ page, limit: pageSize, search: search || undefined, sortBy, sortOrder, favoriteOnly, favoriteFolderUuid: folder?.uuid }, userUuid),
     [page, pageSize, search, sort, favoriteOnly, favoriteScope, userUuid],
     t('manga.loadError'),
     { dataScope: favoriteScope, onLoaded: clampFavoritePage },
@@ -129,6 +133,18 @@ export default function MangaListPage() {
           style={{ width: isMobile ? '100%' : 180 }}
         />
         <FavoriteFilterButton active={favoriteOnly} onToggle={toggleFavoriteOnly} />
+        <Button
+          aria-label={folder?.name ?? t('folder.manage')}
+          icon={<FolderOutlined />}
+          disabled={!entries && !loadError}
+          onClick={() => entries ? setManaging(true) : void refresh()}
+          title={folder?.name ?? t('folder.manage')}
+        >
+          <span style={{ maxWidth: 150, overflow: 'hidden', textOverflow: 'ellipsis' }}>
+            {folder?.name ?? t(!entries && loadError ? 'common.retry' : 'folder.manage')}
+          </span>
+        </Button>
+        {managing && <FavoriteFolderDialog onFilter={filterByFolder} onClose={() => setManaging(false)} />}
         <Segmented
           value={viewMode}
           onChange={v => handleViewModeChange(v as 'list' | 'grid')}

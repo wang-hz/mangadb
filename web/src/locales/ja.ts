@@ -20,6 +20,17 @@ const ja = {
   'favorite.loadError': 'お気に入りの読み込みに失敗しました。クリックして再試行',
   'favorite.saveError': 'お気に入りの更新に失敗しました。もう一度お試しください',
 
+  'folder.manage': 'お気に入りフォルダー',
+  'folder.choose': 'フォルダーを選択（複数可）',
+  'folder.edit': 'お気に入りを編集',
+  'folder.name': 'フォルダー名',
+  'folder.new': '新規フォルダー',
+  'folder.rename': '名前を変更',
+  'folder.all': 'すべてのお気に入り',
+  'folder.delete': '「{{name}}」を削除しますか？',
+  'folder.deleteHint': 'このフォルダー内の登録のみ解除されます。マンガや他のフォルダーには影響しません。',
+  'folder.duplicate': '同じ名前のフォルダーがあります',
+
   'nav.manga': 'マンガ',
   'nav.tags': 'タグ',
 

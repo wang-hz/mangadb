@@ -20,6 +20,17 @@ const zh = {
   'favorite.loadError': '收藏加载失败，点击重试',
   'favorite.saveError': '无法更新收藏，请重试',
 
+  'folder.manage': '收藏夹',
+  'folder.choose': '选择收藏夹（可多选）',
+  'folder.edit': '编辑收藏',
+  'folder.name': '收藏夹名称',
+  'folder.new': '新建收藏夹',
+  'folder.rename': '重命名',
+  'folder.all': '全部收藏',
+  'folder.delete': '删除“{{name}}”？',
+  'folder.deleteHint': '仅移除此夹中的收藏，不会删除漫画或影响其他收藏夹。',
+  'folder.duplicate': '已有同名收藏夹',
+
   'nav.manga': '漫画',
   'nav.tags': '标签',
 

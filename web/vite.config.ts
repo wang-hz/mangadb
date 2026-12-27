@@ -35,7 +35,7 @@ export default defineConfig({
           {
             urlPattern: ({ url }) => /^\/api\/mangadb\/favorites(?:\/|$)/i.test(url.pathname)
               || (/^\/api\/mangadb\/(?:mangas|tags)\/?$/i.test(url.pathname)
-                && url.searchParams.has('favoriteOnly')),
+                && (url.searchParams.has('favoriteOnly') || url.searchParams.has('favoriteFolderUuid'))),
             handler: 'NetworkOnly',
           },
           {
