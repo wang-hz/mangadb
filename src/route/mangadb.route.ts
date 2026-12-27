@@ -18,7 +18,7 @@ function favoriteSession(req: Request, res: Response, next: NextFunction) {
 }
 
 function favoriteFilterSession(req: Request, res: Response, next: NextFunction) {
-  if (req.query.favoriteOnly === 'true') {
+  if (req.query.favoriteOnly === 'true' || req.query.favoriteFolderUuid !== undefined) {
     favoriteSession(req, res, next);
     return;
   }
@@ -40,6 +40,11 @@ router.get('/reading-progress/:uuid', readingProgressController.get);
 router.post('/reading-progress', readingProgressController.submit);
 
 router.use('/favorites', favoriteSession);
+router.get('/favorites/folders', favoritesController.folders);
+router.get('/favorites/folders/:uuid', favoritesController.folders);
+router.post('/favorites/folders', favoritesController.saveFolder);
+router.patch('/favorites/folders/:uuid', favoritesController.saveFolder);
+router.delete('/favorites/folders/:uuid', favoritesController.deleteFolder);
 router.get('/favorites', favoritesController.list);
 router.post('/favorites', favoritesController.submit);
 router.post('/favorites/import', favoritesController.importMangas);

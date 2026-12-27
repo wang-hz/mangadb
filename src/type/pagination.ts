@@ -37,6 +37,7 @@ export const mangaListQuerySchema = z.object({
   publishYearFrom: publishYearSchema.optional(),
   publishYearTo: publishYearSchema.optional(),
   favoriteOnly: favoriteOnlySchema,
+  favoriteFolderUuid: z.string().uuid().optional(),
 }).superRefine((value, context) => {
   if (
     value.publishYearFrom !== undefined &&

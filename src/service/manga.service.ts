@@ -51,6 +51,7 @@ interface MangaFilters {
   publishYearFrom?: number;
   publishYearTo?: number;
   favoriteUserUuid?: string;
+  favoriteFolderUuid?: string;
 }
 
 function buildWhere(search?: string, filters: MangaFilters = {}): Prisma.MangaWhereInput {
@@ -65,7 +66,11 @@ function buildWhere(search?: string, filters: MangaFilters = {}): Prisma.MangaWh
     AND.push({ mangaTags: { some: { tagUuid } } });
   }
   if (filters.favoriteUserUuid) {
-    AND.push({ favorites: { some: { userUuid: filters.favoriteUserUuid, favorite: true } } });
+    AND.push({ favorites: { some: {
+      userUuid: filters.favoriteUserUuid,
+      favorite: true,
+      folders: filters.favoriteFolderUuid ? { some: { folderUuid: filters.favoriteFolderUuid } } : undefined,
+    } } });
   }
   if (filters.publishYearFrom !== undefined || filters.publishYearTo !== undefined) {
     AND.push({

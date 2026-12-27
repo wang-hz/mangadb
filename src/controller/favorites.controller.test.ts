@@ -86,6 +86,12 @@ it('syncs manga and tag favorites across sessions, isolates accounts and filters
     const imported = await post('/favorites/import', firstDevice, { mangaUuids: [mangaUuid, missingUuid] });
     assert.equal(imported.status, 204);
     assert.deepEqual(await list(secondDevice), { mangaUuids: [mangaUuid], tagUuids: [] });
+    const foldersPath = '/favorites/folders';
+    const folders = async (headers: ReturnType<typeof headersFor>) =>
+      (await fetch(base + foldersPath, { headers })).json();
+    const [initial] = await folders(secondDevice);
+    assert.equal(initial.name, 'Default');
+    assert.deepEqual(initial.mangaUuids, [mangaUuid]);
     const response = await submit(firstDevice, [manga, tag, missing]);
     assert.equal(response.status, 200);
     const result = await response.json();
@@ -124,6 +130,54 @@ it('syncs manga and tag favorites across sessions, isolates accounts and filters
     assert.deepEqual(await list(otherAccount), { mangaUuids: [otherMangaUuid], tagUuids: [otherTagUuid] });
     assert.equal((await (await fetch(`${mangaList}&favoriteOnly=true`, { headers: secondDevice })).json()).total, 0);
     assert.equal((await (await fetch(tagList, { headers: secondDevice })).json()).total, 0);
+
+    assert.deepEqual((await folders(firstDevice))[0].mangaUuids, []);
+    assert.equal((await post(foldersPath, firstDevice, { name: 'Default' })).status, 409);
+    assert.equal((await post(foldersPath, firstDevice, { name: 'A', createdAt: new Date() })).status, 400);
+    const created = await post(foldersPath, firstDevice, { name: '  A  ' });
+    assert.equal(created.status, 201);
+    const folder = await created.json();
+    assert.equal(folder.name, 'A');
+    assert.ok(Number.isFinite(Date.parse(folder.createdAt)));
+    const url = base + foldersPath + '/' + folder.uuid;
+    const change = (headers: ReturnType<typeof headersFor>, name: string, fields = {}) =>
+      fetch(url, { headers, method: 'PATCH', body: JSON.stringify({ name, ...fields }) });
+    assert.equal((await change(secondDevice, 'B', { updatedAt: new Date() })).status, 400);
+    assert.equal((await change(secondDevice, 'Default')).status, 409);
+    const renamed = await (await change(secondDevice, 'B')).json();
+    assert.equal(renamed.name, 'B');
+    assert.equal(renamed.createdAt, folder.createdAt);
+    assert.ok(Date.parse(renamed.updatedAt) > Date.parse(folder.updatedAt));
+    assert.equal((await fetch(url, { headers: staleHeaders })).status, 403);
+    assert.equal((await fetch(url, { headers: otherAccount })).status, 404);
+    assert.equal((await change(otherAccount, 'C')).status, 404);
+    assert.equal((await fetch(url, { headers: otherAccount, method: 'DELETE' })).status, 404);
+
+    const selection = { ...operation('manga', mangaUuid), updatedAt: new Date(Date.now() + 1000).toISOString(),
+      folderUuids: [initial.uuid, folder.uuid] };
+    assert.equal((await submit(otherAccount, [selection])).status, 404);
+    assert.deepEqual((await list(otherAccount)).mangaUuids, [otherMangaUuid]);
+    const assigned = await submit(firstDevice, [selection]);
+    assert.equal(assigned.status, 200);
+    assert.deepEqual((await assigned.json()).items[0].folderUuids, [...selection.folderUuids].sort());
+    assert.equal((await submit(secondDevice, [removed])).status, 200);
+    assert.deepEqual((await list(secondDevice)).mangaUuids, [mangaUuid]);
+    assert.deepEqual((await (await fetch(url, { headers: firstDevice })).json()).mangaUuids, [mangaUuid]);
+    const query = mangaList + '&favoriteFolderUuid=' + folder.uuid;
+    assert.equal((await fetch(query, { headers: staleHeaders })).status, 403);
+    assert.equal((await (await fetch(query, { headers: otherAccount })).json()).total, 0);
+    assert.equal((await (await fetch(query, { headers: secondDevice })).json()).total, 1);
+    const removeFolder = (uuid: string) => fetch(base + foldersPath + '/' + uuid, {
+      headers: secondDevice, method: 'DELETE',
+    });
+    assert.equal((await removeFolder(initial.uuid)).status, 204);
+    assert.deepEqual((await list(firstDevice)).mangaUuids, [mangaUuid]);
+    assert.equal((await removeFolder(folder.uuid)).status, 204);
+    assert.deepEqual(await folders(firstDevice), []);
+    assert.equal((await submit(firstDevice, [selection])).status, 200);
+    await post('/favorites/import', secondDevice, { mangaUuids: [mangaUuid] });
+    assert.deepEqual((await list(firstDevice)).mangaUuids, []);
+    assert.equal((await fetch(base + '/mangas/' + mangaUuid, { headers: firstDevice })).status, 200);
 
     await prisma.manga.delete({ where: { uuid: otherMangaUuid } });
     await prisma.tag.delete({ where: { uuid: otherTagUuid } });

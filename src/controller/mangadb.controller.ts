@@ -51,9 +51,10 @@ export class MangadbController {
       publishYearFrom,
       publishYearTo,
       favoriteOnly,
+      favoriteFolderUuid,
     } = parsed.data;
-    const favoriteUserUuid = favoriteOnly ? req.user!.uuid : undefined;
-    const filters = { tagUuids, publishYearFrom, publishYearTo, favoriteUserUuid };
+    const favoriteUserUuid = favoriteOnly || favoriteFolderUuid ? req.user!.uuid : undefined;
+    const filters = { tagUuids, publishYearFrom, publishYearTo, favoriteUserUuid, favoriteFolderUuid };
     const [items, total] = view === 'summary'
       ? await mangaService.getMangasByPage(page - 1, limit, sortBy, sortOrder, search, 'summary', filters)
       : await mangaService.getMangasByPage(page - 1, limit, sortBy, sortOrder, search, 'full', filters);

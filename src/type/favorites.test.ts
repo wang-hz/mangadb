@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { favoriteBatchSchema, favoriteImportSchema } from './favorites';
+import { favoriteBatchSchema, favoriteImportSchema, folderNameSchema } from './favorites';
 
 const uuid = 'e013541e-8f7b-49d8-a819-07ed867f04a7';
 const operation = {
@@ -32,6 +32,24 @@ describe('favorite requests', () => {
     ]) {
       assert.equal(favoriteBatchSchema.safeParse({ operations: [{ ...operation, ...invalid }] }).success, false);
     }
+  });
+
+  it('only accepts a non-empty folder name and trims surrounding spaces', () => {
+    assert.deepEqual(folderNameSchema.parse({ name: '  待读  ' }), { name: '待读' });
+    for (const name of ['', '   ', 'a'.repeat(101)]) assert.equal(folderNameSchema.safeParse({ name }).success, false);
+    for (const key of ['userUuid', 'createdAt', 'updatedAt', 'uuid']) {
+      assert.equal(folderNameSchema.safeParse({ name: 'Test', [key]: uuid }).success, false);
+    }
+  });
+
+  it('only accepts consistent manga folder selections', () => {
+    const valid = (props: object) => favoriteBatchSchema.safeParse({ operations: [{ ...operation, ...props }] }).success;
+    assert.ok(valid({ favorite: true, folderUuids: [uuid] }));
+    assert.ok(valid({ folderUuids: [] }));
+    assert.ok(!valid({ favorite: true, folderUuids: [] }));
+    assert.ok(!valid({ folderUuids: [uuid] }));
+    assert.ok(!valid({ favorite: true, folderUuids: ['invalid'] }));
+    assert.ok(!valid({ kind: 'tag', folderUuids: [] }));
   });
 
   it('accepts up to 100 legacy manga UUIDs and rejects additional fields', () => {

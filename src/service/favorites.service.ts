@@ -1,5 +1,6 @@
 import prisma from '@/config/database';
 import { Prisma } from '@/generated/prisma/client';
+import { applyFolderChanges, listFolders, lockFavorites, serializeFolder } from '@/service/favorite-folder.service';
 import type { FavoriteOperation } from '@/type/favorites';
 
 type FavoriteRecord = Omit<FavoriteOperation, 'kind' | 'updatedAt'> & { updatedAt: Date };
@@ -32,7 +33,7 @@ async function mergeKind(
 
   const { target, relation, column } = favoriteTables[kind];
   // Lock targets in UUID order so concurrent batches and deletions can finish safely.
-  await tx.$executeRaw`
+  const accepted = await tx.$queryRaw<{ uuid: string }[]>`
     INSERT INTO ${relation} (user_uuid, ${column}, favorite, updated_at, operation_id)
     SELECT ${userUuid}, target.uuid, operation.favorite, operation."updatedAt", operation."operationId"
     FROM jsonb_to_recordset(${JSON.stringify(operations)}::jsonb)
@@ -45,10 +46,22 @@ async function mergeKind(
     WHERE ${relation}.operation_id = '' OR
       (${relation}.updated_at, ${relation}.operation_id COLLATE "C")
       < (EXCLUDED.updated_at, EXCLUDED.operation_id COLLATE "C")
+    RETURNING ${column} AS uuid
   `;
 
+  if (kind === 'manga') {
+    const applied = new Set(accepted.map(row => row.uuid));
+    await applyFolderChanges(tx, userUuid, operations.filter(op => applied.has(op.uuid)));
+  }
+
+  const withFolders = operations.some(op => op.folderUuids !== undefined);
+  const folders = withFolders ? Prisma.sql`, ARRAY(
+    SELECT i.folder_uuid FROM favorite_folder_item i
+    WHERE i.user_uuid = manga_favorite.user_uuid AND i.manga_uuid = manga_favorite.manga_uuid
+    ORDER BY i.folder_uuid
+  ) AS "folderUuids"` : Prisma.empty;
   const records = await tx.$queryRaw<FavoriteRecord[]>`
-    SELECT ${column} AS uuid, favorite, updated_at AS "updatedAt", operation_id AS "operationId"
+    SELECT ${column} AS uuid, favorite, updated_at AS "updatedAt", operation_id AS "operationId"${folders}
     FROM ${relation}
     WHERE user_uuid = ${userUuid} AND ${column} IN (${Prisma.join(operations.map(({ uuid }) => uuid))})
   `;
@@ -58,11 +71,13 @@ async function mergeKind(
 export const favoritesService = {
   async list(userUuid: string) {
     const favorite = { userUuid, favorite: true };
-    const [mangas, tags] = await prisma.$transaction([
+    const [folders, mangas, tags] = await prisma.$transaction([
+      listFolders(userUuid),
       prisma.mangaFavorite.findMany({ where: favorite, select: { mangaUuid: true }, orderBy: { mangaUuid: 'asc' } }),
       prisma.tagFavorite.findMany({ where: favorite, select: { tagUuid: true }, orderBy: { tagUuid: 'asc' } }),
     ], { isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead });
     return {
+      folders: folders.map(serializeFolder),
       mangaUuids: mangas.map(({ mangaUuid }) => mangaUuid),
       tagUuids: tags.map(({ tagUuid }) => tagUuid),
       serverTime: new Date().toISOString(),
@@ -77,10 +92,13 @@ export const favoritesService = {
 
     const mangaOperations = latestByUuid(operations.filter(({ kind }) => kind === 'manga'));
     const tagOperations = latestByUuid(operations.filter(({ kind }) => kind === 'tag'));
-    const items = await prisma.$transaction(async tx => [
-      ...await mergeKind(tx, userUuid, 'manga', mangaOperations),
-      ...await mergeKind(tx, userUuid, 'tag', tagOperations),
-    ]);
+    const items = await prisma.$transaction(async tx => {
+      if (mangaOperations.length) await lockFavorites(tx, userUuid);
+      return [
+        ...await mergeKind(tx, userUuid, 'manga', mangaOperations),
+        ...await mergeKind(tx, userUuid, 'tag', tagOperations),
+      ];
+    });
 
     const found = new Set(items.map(({ kind, uuid }) => `${kind}:${uuid}`));
     const missing = [...mangaOperations, ...tagOperations]
@@ -91,13 +109,18 @@ export const favoritesService = {
 
   async importMangas(userUuid: string, mangaUuids: string[]) {
     // An empty operation ID marks imported favorites so any explicit change takes precedence.
-    await prisma.$executeRaw`
-      INSERT INTO manga_favorite (user_uuid, manga_uuid, favorite, updated_at, operation_id)
-      SELECT ${userUuid}, manga.uuid, true, TIMESTAMPTZ '0001-01-01 00:00:00+00', ''
-      FROM manga WHERE uuid IN (${Prisma.join(mangaUuids)})
-      ORDER BY uuid
-      FOR KEY SHARE
-      ON CONFLICT (user_uuid, manga_uuid) DO NOTHING
-    `;
+    await prisma.$transaction(async tx => {
+      await lockFavorites(tx, userUuid);
+      const imported = await tx.$queryRaw<{ uuid: string }[]>`
+        INSERT INTO manga_favorite (user_uuid, manga_uuid, favorite, updated_at, operation_id)
+        SELECT ${userUuid}, manga.uuid, true, TIMESTAMPTZ '0001-01-01 00:00:00+00', ''
+        FROM manga WHERE uuid IN (${Prisma.join(mangaUuids)})
+        ORDER BY uuid
+        FOR KEY SHARE
+        ON CONFLICT (user_uuid, manga_uuid) DO NOTHING
+        RETURNING manga_uuid AS uuid
+      `;
+      await applyFolderChanges(tx, userUuid, imported.map(({ uuid }) => ({ uuid, favorite: true })));
+    });
   },
 };

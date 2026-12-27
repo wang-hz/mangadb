@@ -91,6 +91,7 @@ model User {
   loginLogs    LoginLog[]
   readingProgress ReadingProgress[]
   mangaFavorites MangaFavorite[]
+  favoriteFolders FavoriteFolder[]
   tagFavorites TagFavorite[]
 
   @@map("user")
@@ -136,10 +137,37 @@ model MangaFavorite {
   operationId String   @map("operation_id")
   user        User     @relation(fields: [userUuid], references: [uuid], onDelete: Cascade)
   manga       Manga    @relation(fields: [mangaUuid], references: [uuid], onDelete: Cascade)
+  folders     FavoriteFolderItem[]
 
   @@id([userUuid, mangaUuid])
   @@index([mangaUuid])
   @@map("manga_favorite")
+}
+
+model FavoriteFolder {
+  uuid      String   @id @default(uuid())
+  userUuid  String   @map("user_uuid")
+  name      String
+  createdAt DateTime @default(now()) @db.Timestamptz(3) @map("created_at")
+  updatedAt DateTime @default(now()) @updatedAt @db.Timestamptz(3) @map("updated_at")
+  user      User     @relation(fields: [userUuid], references: [uuid], onDelete: Cascade)
+  items     FavoriteFolderItem[]
+
+  @@unique([userUuid, uuid])
+  @@unique([userUuid, name])
+  @@map("favorite_folder")
+}
+
+model FavoriteFolderItem {
+  userUuid   String @map("user_uuid")
+  folderUuid String @map("folder_uuid")
+  mangaUuid  String @map("manga_uuid")
+  folder     FavoriteFolder @relation(fields: [userUuid, folderUuid], references: [userUuid, uuid], onDelete: Cascade)
+  favorite   MangaFavorite  @relation(fields: [userUuid, mangaUuid], references: [userUuid, mangaUuid], onDelete: Cascade)
+
+  @@id([userUuid, folderUuid, mangaUuid])
+  @@index([userUuid, mangaUuid])
+  @@map("favorite_folder_item")
 }
 
 model TagFavorite {
