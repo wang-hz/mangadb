@@ -1,6 +1,7 @@
 import { Ionicons } from '@expo/vector-icons'
 import { useState } from 'react'
 import { Alert, Pressable, StyleSheet, Text } from 'react-native'
+import { FavoriteFolderDialog } from '@/components/FavoriteFolderDialog'
 import { useFavorites } from '@/hooks/useFavorites'
 import { colors } from '@/theme/colors'
 
@@ -16,9 +17,11 @@ const activeColor = '#be185d'
 export function FavoriteButton({ kind, uuid, name, variant = 'inline' }: FavoriteButtonProps) {
   const favorites = useFavorites()
   const [saving, setSaving] = useState(false)
+  const [choosing, setChoosing] = useState(false)
+  const hasFolders = kind === 'manga' && favorites.folders !== undefined && favorites.supported === true
   const favorite = favorites.isFavorite(kind, uuid)
   const disabled = !favorites.loaded || saving
-  const label = favorite ? '取消收藏' : '收藏'
+  const label = favorite ? (hasFolders ? '编辑收藏' : '取消收藏') : '收藏'
 
   const toggle = async () => {
     setSaving(true)
@@ -31,13 +34,16 @@ export function FavoriteButton({ kind, uuid, name, variant = 'inline' }: Favorit
     }
   }
 
-  return (
+  const button = (
     <Pressable
       accessibilityLabel={`${label} ${name}`}
       accessibilityRole="button"
       accessibilityState={{ selected: favorite, disabled }}
       disabled={disabled}
-      onPress={() => { void toggle() }}
+      onPress={() => {
+        if (hasFolders) setChoosing(true)
+        else void toggle()
+      }}
       style={({ pressed }) => [
         styles.button,
         styles[variant],
@@ -56,6 +62,12 @@ export function FavoriteButton({ kind, uuid, name, variant = 'inline' }: Favorit
         ? <Text style={[styles.text, favorite ? styles.textActive : null]}>{favorite ? '已收藏' : '收藏'}</Text>
         : null}
     </Pressable>
+  )
+  return (
+    <>
+      {button}
+      {choosing && <FavoriteFolderDialog mangaUuid={uuid} onClose={() => setChoosing(false)} />}
+    </>
   )
 }
 

@@ -9,16 +9,19 @@ import {
   useRef,
   useState,
 } from 'react'
-import { createFavoritesApi, type FavoriteKind } from '@/api/favorites'
+import { createFavoritesApi, type FavoriteFolder, type FavoriteKind } from '@/api/favorites'
 import { isRecord } from '@/api/validation'
 import { useSession } from '@/session/SessionContext'
 import { createFavoritesStore, favoriteIdentity, type FavoriteState } from '@/storage/favorites'
-import { FavoritesSynchronizer } from '@/sync/favorites'
+import { applyMemberships, FavoritesSynchronizer } from '@/sync/favorites'
 
 interface FavoritesValue {
   isFavorite: (kind: FavoriteKind, uuid: string) => boolean
   isPendingRemoval: (kind: FavoriteKind, uuid: string) => boolean
-  setFavorite: (kind: FavoriteKind, uuid: string, favorite: boolean) => Promise<void>
+  folders?: FavoriteFolder[]
+  saveFolder: (name: string, uuid?: string) => Promise<string>
+  deleteFolder: (uuid: string) => Promise<void>
+  setFavorite: (kind: FavoriteKind, uuid: string, favorite: boolean, folderUuids?: string[]) => Promise<void>
   refresh: () => Promise<void>
   loaded: boolean
   supported: boolean | undefined
@@ -45,7 +48,8 @@ export function FavoritesProvider({ children }: PropsWithChildren) {
       if (!active) return
       const before = previous
       previous = state
-      const mangasChanged = !before || !sameIds(before.confirmed.manga, state.confirmed.manga)
+      const foldersChanged = !sameFolders(before?.folders, state.folders)
+      const mangasChanged = !before || foldersChanged || !sameIds(before.confirmed.manga, state.confirmed.manga)
       const tagsChanged = !before || !sameIds(before.confirmed.tag, state.confirmed.tag)
       const supportChanged = before?.supported !== state.supported
       if (!before || mangasChanged || tagsChanged || supportChanged || !sameIds(before.legacy, state.legacy) ||
@@ -102,13 +106,14 @@ export function FavoritesProvider({ children }: PropsWithChildren) {
         removals[operation.kind].add(operation.uuid)
       }
     }
-    return { favorites, removals }
+    const folders = applyMemberships(state?.folders, state?.pending.map(entry => entry.operation) ?? [])
+    return { favorites, removals, folders }
   }, [state])
 
-  const setFavorite = useCallback(async (kind: FavoriteKind, uuid: string, favorite: boolean) => {
+  const currentSync = useCallback(() => {
     const active = activeRef.current
     if (!active || active.identity !== identity) throw new Error('收藏需要登录')
-    await active.sync.setFavorite(kind, uuid, favorite)
+    return active.sync
   }, [identity])
 
   const refresh = useCallback(async () => {
@@ -119,12 +124,15 @@ export function FavoritesProvider({ children }: PropsWithChildren) {
   const value = useMemo<FavoritesValue>(() => ({
     isFavorite: (kind, uuid) => selections.favorites[kind].has(uuid),
     isPendingRemoval: (kind, uuid) => selections.removals[kind].has(uuid),
-    setFavorite,
+    folders: selections.folders,
+    saveFolder: (name, uuid) => currentSync().saveFolder(name, uuid),
+    deleteFolder: uuid => currentSync().deleteFolder(uuid),
+    setFavorite: (kind, uuid, favorite, folderUuids) => currentSync().setFavorite(kind, uuid, favorite, folderUuids),
     refresh,
     loaded: Boolean(local),
     supported: state?.supported,
     pending: Boolean(state?.pending.length),
-  }), [local, state, selections, setFavorite, refresh])
+  }), [local, state, selections, currentSync, refresh])
 
   return <FavoritesContext.Provider value={value}>{children}</FavoritesContext.Provider>
 }
@@ -137,4 +145,13 @@ export function useFavorites() {
 
 function sameIds(first: string[], second: string[]): boolean {
   return first.length === second.length && first.every((id, index) => id === second[index])
+}
+
+function sameFolders(first?: FavoriteFolder[], second?: FavoriteFolder[]): boolean {
+  if (!first || !second) return first === second
+  return first.length === second.length && first.every((folder, index) => {
+    const other = second[index]
+    return folder.uuid === other?.uuid && folder.name === other.name && folder.updatedAt === other.updatedAt &&
+      sameIds(folder.mangaUuids, other.mangaUuids)
+  })
 }

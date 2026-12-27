@@ -42,6 +42,9 @@ export default function MangasScreen() {
   const recentReading = useRecentReading(serverUrl, auth?.user.uuid)
   const favorites = useFavorites()
   const [favoriteOnly, setFavoriteOnly] = useState(false)
+  const [folderId, setFolderId] = useState<string>()
+  const folder = favorites.folders?.find(item => item.uuid === folderId)
+  const folderMangas = useMemo(() => folder && new Set(folder.mangaUuids), [folder])
   const filteringFavorites = favoriteOnly && favorites.supported === true
   const favoriteUserUuid = filteringFavorites ? auth?.user.uuid : undefined
   const grid = useMemo(() => adaptiveGridLayout(width, {
@@ -59,6 +62,7 @@ export default function MangasScreen() {
         sortBy: filters.sortBy,
         sortOrder: filters.sortOrder,
         ...(filteringFavorites ? { favoriteOnly: true } : {}),
+        ...(folder && filteringFavorites ? { favoriteFolderUuid: folder.uuid } : {}),
       },
     ],
     queryFn: ({ pageParam, signal }) => getMangas(api!, {
@@ -67,6 +71,7 @@ export default function MangasScreen() {
       sortBy: filters.sortBy,
       sortOrder: filters.sortOrder,
       ...(favoriteUserUuid ? { favoriteUserUuid } : {}),
+      ...(folder && filteringFavorites ? { favoriteFolderUuid: folder.uuid } : {}),
     }, signal),
     initialPageParam: 1,
     getNextPageParam: nextMangaPage,
@@ -79,7 +84,7 @@ export default function MangasScreen() {
   )
   const mangas = filteringFavorites
     ? loadedMangas.filter(({ uuid }) => !favorites.isPendingRemoval('manga', uuid) &&
-        (!query.isStale || favorites.isFavorite('manga', uuid)))
+        (!folderMangas || folderMangas.has(uuid)) && (!query.isStale || favorites.isFavorite('manga', uuid)))
     : loadedMangas
   const progressByManga = useMemo(
     () => new Map(recentReading.allEntries.map(entry => [entry.mangaUuid, entry])),
@@ -142,7 +147,14 @@ export default function MangasScreen() {
             ...filters,
             sortOrder: filters.sortOrder === 'desc' ? 'asc' : 'desc',
           })}
+          folderName={folder?.name}
+          onFilterFolder={uuid => {
+            gridAnchor.listRef.current?.scrollToOffset({ offset: 0, animated: false })
+            setFolderId(uuid)
+            setFavoriteOnly(true)
+          }}
           onToggleFavorite={() => {
+            setFolderId(undefined)
             gridAnchor.listRef.current?.scrollToOffset({ offset: 0, animated: false })
             setFavoriteOnly(current => !current)
           }}
@@ -196,6 +208,8 @@ interface LibraryHeaderProps {
   onChangeSearch: (value: string) => void
   onChangeSort: (value: MangaSortBy) => void
   onToggleOrder: () => void
+  folderName?: string
+  onFilterFolder: (uuid?: string) => void
   onToggleFavorite: () => void
 }
 
@@ -209,6 +223,8 @@ function LibraryHeader({
   onChangeSort,
   onToggleOrder,
   onToggleFavorite,
+  folderName,
+  onFilterFolder,
 }: LibraryHeaderProps) {
   return (
     <View style={styles.header}>
@@ -232,7 +248,12 @@ function LibraryHeader({
         sortBy={sortBy}
         sortOrder={sortOrder}
       />
-      <FavoriteFilter active={favoriteOnly} onToggle={onToggleFavorite} />
+      <FavoriteFilter
+        active={favoriteOnly}
+        onToggle={onToggleFavorite}
+        folderName={folderName}
+        onFilterFolder={onFilterFolder}
+      />
       <Text style={styles.count}>{countLabel}</Text>
     </View>
   )

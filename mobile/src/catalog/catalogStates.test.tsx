@@ -62,6 +62,7 @@ jest.mock('@/hooks/useFavorites', () => ({
     refresh: async () => {},
     setFavorite: mockSetFavorite,
     supported: mockFavoritesSupported,
+    folders: [{ uuid: 'f1', name: '待读', mangaUuids: [], createdAt: '2026-12-21', updatedAt: '2026-12-22' }],
   }),
 }))
 
@@ -224,6 +225,21 @@ describe('catalog empty and failure states', () => {
     })
     view.rerender(<MangasScreen />)
     expect(view.UNSAFE_getByType(FlatList).props.data).toEqual([])
+  })
+
+  it('uses the selected folder in the manga query and clears it when leaving favorites', async () => {
+    render(<MangasScreen />)
+    fireEvent.press(screen.getByText('收藏夹'))
+    fireEvent.press(screen.getByRole('button', { name: '待读' }))
+    const options = mockUseInfiniteQuery.mock.calls.at(-1)![0]
+    expect(options.queryKey.at(-1)).toMatchObject({ favoriteOnly: true, favoriteFolderUuid: 'f1' })
+    const signal = new AbortController().signal
+    await options.queryFn({ pageParam: 1, signal })
+    expect(getMangas).toHaveBeenLastCalledWith(expect.anything(), expect.objectContaining({
+      favoriteUserUuid: 'user-1', favoriteFolderUuid: 'f1',
+    }), signal)
+    fireEvent.press(screen.getByRole('button', { name: '仅看收藏' }))
+    expect(mockUseInfiniteQuery.mock.calls.at(-1)![0].queryKey.at(-1)).not.toHaveProperty('favoriteFolderUuid')
   })
 
   it('combines tag type and search with server-side favorites', async () => {

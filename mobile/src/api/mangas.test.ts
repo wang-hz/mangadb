@@ -61,10 +61,10 @@ describe('manga API', () => {
   it('requests only the authenticated user’s favorite manga', async () => {
     const request = jest.fn().mockResolvedValue({ items: [], total: 0, page: 1, limit: 24 })
     await getMangas({ request } as unknown as ApiClient, {
-      page: 1, sortBy: 'updateAt', sortOrder: 'desc', favoriteUserUuid: 'user-1',
+      page: 1, sortBy: 'updateAt', sortOrder: 'desc', favoriteUserUuid: 'user-1', favoriteFolderUuid: 'folder-1',
     })
     expect(request).toHaveBeenCalledWith(
-      expect.stringContaining('&favoriteOnly=true'),
+      expect.stringContaining('&favoriteOnly=true&favoriteFolderUuid=folder-1'),
       { signal: undefined, headers: { 'X-MangaDB-User': 'user-1' } },
     )
   })

@@ -4,6 +4,7 @@ import {
   FAVORITE_BATCH_SIZE,
   isFavoriteTime,
   isFavoriteUuid,
+  type FavoriteFolder,
   type FavoriteKind,
   type FavoriteOperation,
   type FavoriteResult,
@@ -31,12 +32,29 @@ export class FavoritesSynchronizer {
     this.controller.abort()
   }
 
-  async setFavorite(kind: FavoriteKind, uuid: string, favorite: boolean) {
+  async saveFolder(name: string, uuid?: string) {
+    const saved = await this.api.saveFolder(name, uuid, this.controller.signal)
+    await this.refreshFolders()
+    return saved
+  }
+
+  async deleteFolder(uuid: string) {
+    await this.api.deleteFolder(uuid, this.controller.signal)
+    await this.refreshFolders()
+  }
+
+  private async refreshFolders() {
+    // A fetch that started before the folder edit may still be in flight.
+    await this.flight?.catch(() => {})
+    await this.refresh()
+  }
+
+  async setFavorite(kind: FavoriteKind, uuid: string, favorite: boolean, folderUuids?: string[]) {
     if (!isFavoriteUuid(uuid)) throw new Error('无效的收藏标识')
     const saved = await this.update(state => {
       const timestamp = Math.max(Date.now() + (state.clockOffset ?? 0), state.lastOperationTime + 1)
       const operation = {
-        kind, uuid, favorite, updatedAt: new Date(timestamp).toISOString(), operationId: Crypto.randomUUID(),
+        kind, uuid, favorite, folderUuids, updatedAt: new Date(timestamp).toISOString(), operationId: Crypto.randomUUID(),
       }
       return {
         ...state,
@@ -106,9 +124,10 @@ export class FavoritesSynchronizer {
       await this.api.importLegacy(legacy.slice(offset, offset + FAVORITE_BATCH_SIZE), signal)
     }
     if (legacy.length && !signal.aborted) snapshot = await this.api.get(signal)
-    const { mangaUuids, tagUuids, serverTime } = snapshot
+    const { mangaUuids, tagUuids, serverTime, folders } = snapshot
     const state = await this.update(current => ({
-      ...calibrateClock(current, serverTime),
+      ...calibrateClock(pruneDeletedFolders(current, folders), serverTime),
+      folders,
       confirmed: { manga: [...new Set(mangaUuids)].sort(), tag: [...new Set(tagUuids)].sort() },
       imported: true,
       legacy: [],
@@ -116,11 +135,16 @@ export class FavoritesSynchronizer {
     }))
     if (!state) return
     const pending = state.pending.map(entry => entry.operation)
+      .filter(op => folders || op.folderUuids === undefined)
     for (let offset = 0; offset < pending.length; offset += FAVORITE_BATCH_SIZE) {
       if (signal.aborted) return
       const operations = pending.slice(offset, offset + FAVORITE_BATCH_SIZE)
       const result = await this.api.submit(operations, signal)
       await this.update(current => applyResult(current, operations, result))
+      // A legacy add can create Default. Fetch its server-assigned UUID immediately.
+      if (folders && operations.some(op => op.kind === 'manga' && op.favorite && !op.folderUuids)) {
+        this.queuedWhileSyncing = true
+      }
     }
   }
 
@@ -130,6 +154,33 @@ export class FavoritesSynchronizer {
     if (state && !signal.aborted) this.onChange(state)
     return state
   }
+}
+
+function pruneDeletedFolders(state: FavoriteState, folders?: FavoriteFolder[]): FavoriteState {
+  if (!folders) return state
+  const existing = new Set(folders.map(folder => folder.uuid))
+  const pending = state.pending.flatMap(entry => {
+    const { operation } = entry
+    if (!operation.folderUuids?.length) return [entry]
+    const folderUuids = operation.folderUuids.filter(id => existing.has(id))
+    // Losing every destination while offline must not become a global unfavorite.
+    return folderUuids.length ? [{ ...entry, operation: { ...operation, folderUuids } }] : []
+  })
+  return { ...state, pending }
+}
+
+export function applyMemberships(folders: FavoriteFolder[] | undefined, changes: FavoriteOperation[]) {
+  const selections = new Map(changes.filter(item => item.kind === 'manga' && (!item.favorite || item.folderUuids))
+    .map(item => [item.uuid, new Set(item.folderUuids)]))
+  if (!selections.size) return folders
+  return folders?.map(folder => {
+    const mangas = new Set(folder.mangaUuids)
+    for (const [uuid, selected] of selections) {
+      if (selected.has(folder.uuid)) mangas.add(uuid)
+      else mangas.delete(uuid)
+    }
+    return { ...folder, mangaUuids: [...mangas].sort() }
+  })
 }
 
 function favoriteKey(target: FavoriteTarget): string {
@@ -180,6 +231,11 @@ function applyResult(state: FavoriteState, sent: FavoriteOperation[], result: Fa
   return calibrateClock({
     ...state,
     pending,
+    folders: applyMemberships(state.folders, [
+      ...result.items,
+      ...sent.filter(op => result.missing.some(item => favoriteKey(item) === favoriteKey(op)))
+        .map(op => ({ ...op, favorite: false, folderUuids: [] })),
+    ]),
     confirmed: { manga: [...confirmed.manga].sort(), tag: [...confirmed.tag].sort() },
   }, result.serverTime)
 }

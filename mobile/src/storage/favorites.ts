@@ -1,8 +1,10 @@
 import AsyncStorage from '@react-native-async-storage/async-storage'
 import {
+  isFavoriteFolders,
   isFavoriteIds,
   isFavoriteOperation,
   isFavoriteUuid,
+  type FavoriteFolder,
   type FavoriteKind,
   type FavoriteOperation,
 } from '@/api/favorites'
@@ -14,6 +16,7 @@ interface PendingFavorite {
 }
 
 interface StoredFavorites {
+  folders?: FavoriteFolder[]
   confirmed: Record<FavoriteKind, string[]>
   pending: PendingFavorite[]
   supported?: boolean
@@ -83,6 +86,7 @@ function normalizeStored(value: unknown): StoredFavorites {
   const stored = isRecord(value) ? value : {}
   const confirmed = isRecord(stored.confirmed) ? stored.confirmed : {}
   return {
+    folders: isFavoriteFolders(stored.folders) ? stored.folders : undefined,
     confirmed: {
       manga: isFavoriteIds(confirmed.manga) ? confirmed.manga : [],
       tag: isFavoriteIds(confirmed.tag) ? confirmed.tag : [],

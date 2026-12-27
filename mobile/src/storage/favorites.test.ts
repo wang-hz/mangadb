@@ -191,6 +191,8 @@ function snapshot(mangaUuids: string[] = []): FavoriteSnapshot {
 function mockApi(): jest.Mocked<FavoritesApi> {
   return {
     get: jest.fn(async (_signal: AbortSignal) => snapshot()),
+    saveFolder: jest.fn(async (_name: string, _uuid: string | undefined, _signal: AbortSignal) => uuid(3)),
+    deleteFolder: jest.fn(async (_uuid: string, _signal: AbortSignal) => {}),
     submit: jest.fn(async (operations: FavoriteOperation[], _signal: AbortSignal): Promise<FavoriteResult> =>
       ({ items: operations, missing: [], serverTime: now() })),
     importLegacy: jest.fn(async (_mangaUuids: string[], _signal: AbortSignal) => {}),
@@ -202,3 +204,43 @@ function deferred() {
   const promise = new Promise<void>(done => { resolve = done })
   return { promise, resolve }
 }
+
+it('keeps multi-folder choices across restart and skips deleted destinations on reconnect', async () => {
+  const api = mockApi()
+  const folder = { uuid: uuid(3), name: 'Default', createdAt: now(), updatedAt: now(), mangaUuids: [] }
+  const other = { ...folder, uuid: uuid(4), name: 'Later' }
+  api.get.mockResolvedValueOnce({ ...snapshot(), folders: [folder, other] })
+  let online = true
+  const sync = new FavoritesSynchronizer(store, api, jest.fn(), () => online)
+  await sync.refresh()
+  online = false
+  await sync.setFavorite('manga', manga, true, [folder.uuid, other.uuid])
+  await sync.setFavorite('manga', uuid(5), true, [other.uuid])
+  await sync.setFavorite('tag', tag, true)
+  const reopened = createFavoritesStore(identity)
+  expect((await reopened.read()).pending[0]?.operation.folderUuids).toEqual([folder.uuid, other.uuid])
+  api.get.mockResolvedValue({ ...snapshot(), folders: [folder] })
+  await new FavoritesSynchronizer(reopened, api, jest.fn(), () => true).refresh()
+  expect(api.submit.mock.calls[0]?.[0]).toEqual([
+    expect.objectContaining({ uuid: manga, folderUuids: [folder.uuid] }),
+    expect.objectContaining({ uuid: tag, kind: 'tag' }),
+  ])
+  expect(await reopened.read()).toMatchObject({
+    confirmed: { manga: [manga], tag: [tag] }, folders: [{ ...folder, mangaUuids: [manga] }], pending: [],
+  })
+})
+
+it('refreshes folder metadata after creation, rename and deletion', async () => {
+  const api = mockApi()
+  const folder = { uuid: uuid(3), name: 'Later', createdAt: now(), updatedAt: now(), mangaUuids: [] }
+  const sync = new FavoritesSynchronizer(store, api, jest.fn(), () => true)
+  api.get.mockResolvedValueOnce({ ...snapshot(), folders: [folder] })
+    .mockResolvedValueOnce({ ...snapshot(), folders: [{ ...folder, name: 'Read' }] })
+    .mockResolvedValueOnce({ ...snapshot(), folders: [] })
+  expect(await sync.saveFolder(folder.name)).toBe(folder.uuid)
+  expect((await store.read()).folders).toEqual([folder])
+  await sync.saveFolder('Read', folder.uuid)
+  expect((await store.read()).folders?.[0]?.name).toBe('Read')
+  await sync.deleteFolder(folder.uuid)
+  expect((await store.read()).folders).toEqual([])
+})
