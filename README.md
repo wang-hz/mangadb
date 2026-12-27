@@ -59,6 +59,16 @@ npm run web:dev
 
 The server runs at `http://localhost:3000` by default. On first launch you will be redirected to a setup page to create the initial admin account.
 
+## Manga favorite folders
+
+Open **Favorite folders** in the manga library to create, rename or delete your folders. Select a folder name to browse its manga. Names must be unique within your account. The server records the creation and update times.
+
+Select the star on the web or the heart in the app, choose one or more folders and save. Clear all selections to remove a favorite. Deleting a folder leaves the manga files and favorites in other folders intact. The app can queue changes to manga selections offline. Creating, renaming and deleting folders requires a connection.
+
+The database migration creates a private `Default` folder for each account with existing manga favorites and places its current favorites there. You can rename or delete this folder. Older clients use or create `Default` for new favorites and remove a manga from all folders when unfavoriting it. Tag favorites stay unchanged.
+
+[Before](docs/favorites/web-before.png) · [After](docs/favorites/web-after.png) · [Manage folders](docs/favorites/web-manage.png) · [Select multiple folders](docs/favorites/web-picker.png)
+
 ## Reader settings
 
 Open the gear in the web reader or the sliders in the app. The app also offers the same options under **设置 → 阅读设置**.
