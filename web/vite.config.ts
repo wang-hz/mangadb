@@ -11,8 +11,10 @@ export default defineConfig({
     VitePWA({
       registerType: 'autoUpdate',
       manifest: {
+        id: '/',
         name: 'MangaDB',
         short_name: 'MangaDB',
+        lang: 'zh-CN',
         description: '漫画数据库',
         theme_color: '#111827',
         background_color: '#111827',
@@ -27,43 +29,9 @@ export default defineConfig({
       },
       workbox: {
         globPatterns: ['**/*.{js,css,html,ico,png,svg}'],
-        runtimeCaching: [
-          {
-            urlPattern: ({ url }) => url.pathname.startsWith('/api/mangadb/reading-progress'),
-            handler: 'NetworkOnly',
-          },
-          {
-            urlPattern: ({ url }) => /^\/api\/mangadb\/favorites(?:\/|$)/i.test(url.pathname)
-              || (/^\/api\/mangadb\/(?:mangas|tags)\/?$/i.test(url.pathname)
-                && (url.searchParams.has('favoriteOnly') || url.searchParams.has('favoriteFolderUuid'))),
-            handler: 'NetworkOnly',
-          },
-          {
-            urlPattern: /^\/api\/file\/.*/i,
-            handler: 'CacheFirst',
-            options: {
-              cacheName: 'manga-images',
-              expiration: {
-                maxEntries: 1000,
-                maxAgeSeconds: 60 * 60 * 24 * 7,
-              },
-              cacheableResponse: { statuses: [0, 200] },
-            },
-          },
-          {
-            urlPattern: /^\/api\/admin\/import\/uploads(?:\/.*)?$/i,
-            handler: 'NetworkOnly',
-          },
-          {
-            urlPattern: /^\/api\/.*/i,
-            handler: 'NetworkFirst',
-            options: {
-              cacheName: 'api-cache',
-              networkTimeoutSeconds: 10,
-              cacheableResponse: { statuses: [0, 200] },
-            },
-          },
-        ],
+        // Precache only the app shell. Keep authenticated files and API responses
+        // out of shared caches, including when opened as top-level navigations.
+        navigateFallbackDenylist: [/^\/(?:api|health)(?:[/?]|$)/i],
       },
     }),
   ],
