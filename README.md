@@ -7,19 +7,18 @@ A self-hosted manga library server with a web UI and OPDS feed support.
 ## Features
 
 - Browse and manage your manga collection through a web interface
-- Reading progress, completion and recent reading synchronize across web, Android and iOS, with offline saves and automatic reconnect merging
-- Manga and tag favorites synchronize across web, Android and iOS. The manga and tag lists can show only favorites.
-- Horizontal and vertical paging, two-page spreads and continuous scrolling on the web, Android and iOS
+- Reading progress, completion and history sync across devices, with offline progress saves and automatic retries on reconnect
+- Manga and tag favorites sync across devices. The manga and tag lists can show only favorites.
+- Horizontal and vertical paging, two-page spreads and continuous scrolling
 - Tag-based organization with customizable tag types; inline tag editing on the detail page
 - Batch operations: set publish date or add a tag across all mangas in a tag
 - **Bulk import**: drag-and-drop ZIP/CBZ archives or image folders; filenames are auto-parsed for title, group, artist, event, parody, publish date, and tags
 - OPDS v1.2 catalog feed for compatibility with e-reader apps (e.g. KOReader, Moon+ Reader, Chunky, Panels); built-in setup guide under the user menu
-- Download manga as ZIP archives
+- Download manga as CBZ (ZIP) archives through OPDS
 - User authentication with admin/user roles and a first-time setup wizard
 - Admin login log: view login history with username, IP, user agent, and result
-- PWA support — installable on mobile devices
+- [Installable PWA](#install-the-pwa) for mobile devices
 - Mobile-responsive UI with bottom tab navigation
-- Native Android and iPhone client for browsing, tags, manga details, and flip or continuous-scroll reading
 - Multilingual UI: Simplified Chinese, Traditional Chinese, Japanese, English
 - Docker support with images published to GitHub Container Registry
 
@@ -28,7 +27,6 @@ A self-hosted manga library server with a web UI and OPDS feed support.
 - **Backend**: Node.js, Express 5, TypeScript, Prisma ORM
 - **Database**: PostgreSQL
 - **Frontend**: React 18, Ant Design, Vite
-- **Mobile**: Expo SDK 55, React Native, Expo Router, TanStack Query
 - **Container**: Docker, published to GitHub Container Registry
 
 ## Prerequisites
@@ -57,13 +55,13 @@ npm run dev
 npm run web:dev
 ```
 
-The server runs at `http://localhost:3000` by default. On first launch you will be redirected to a setup page to create the initial admin account.
+During development, open `http://localhost:5173`. Vite forwards API requests to `http://localhost:3000`. On first launch you will be redirected to a setup page to create the initial admin account.
 
 ## Manga favorite folders
 
 Open **Favorite folders** in the manga library to create, rename or delete your folders. Select a folder name to browse its manga. Names must be unique within your account. The server records the creation and update times.
 
-Select the star on the web or the heart in the app, choose one or more folders and save. Clear all selections to remove a favorite. Deleting a folder leaves the manga files and favorites in other folders intact. The app can queue changes to manga selections offline. Creating, renaming and deleting folders requires a connection.
+Select the star, choose one or more folders and save. Clear all selections to remove a favorite. Deleting a folder leaves the manga files and favorites in other folders intact. Changes to favorites and folders require a connection.
 
 The database migration creates a private `Default` folder for each account with existing manga favorites and places its current favorites there. You can rename or delete this folder. Older clients use or create `Default` for new favorites and remove a manga from all folders when unfavoriting it. Tag favorites stay unchanged.
 
@@ -71,124 +69,33 @@ The database migration creates a private `Default` folder for each account with 
 
 ## Reader settings
 
-Open the gear in the web reader or the sliders in the app. The app also offers the same options under **设置 → 阅读设置**.
+Select the gear in the reader toolbar to change your settings.
 
 - **Horizontal or vertical paging** supports single pages, two-page spreads and automatic pairing in landscape. Keep the first image separate for covers, or switch it off to pair pages 1 and 2. Use **Fit to screen** for the full image or **Fill screen** to crop it to the available space.
 - **Page animation** offers None, Slide, Cover, Reveal and Fade. Slide at Standard speed (250 ms) is the default. Choose Fast (150 ms) or Slow (400 ms) to change the timing. Changing either setting previews the effect. Tap the sample to replay it. None hides the speed control and keeps your last speed. System reduced motion makes page changes instant.
 - **Vertical or horizontal scrolling** lets you set the image width or height and the space between pages. In the web reader, a mouse wheel also moves the horizontal strip.
 - For right-to-left manga, choose **Right to left** in either horizontal mode. Vertical paging always advances downwards and lets you choose the order within each pair.
 
-The server syncs the original page number and whether you were paging or scrolling. Each browser or app remembers its own layout, direction and animation settings, so a desktop spread can reopen on the same page in single-page mode on your phone.
+The server syncs the original page number and whether you were paging or scrolling. The browser or installed PWA saves layout, direction and animation settings locally, so a desktop spread can reopen on the same page in single-page mode on your phone.
 
 [Web settings](docs/reader/web-settings.png) · [Page animation settings](docs/reader/web-animation.png) · [Cover mid-turn](docs/reader/web-cover.png) · [Two-page view](docs/reader/web-spread.png)
 
-## Expo Mobile App
+## Install the PWA
 
-The independent client under `mobile/` targets Android phones/tablets and iPhone/iPad with the application identifier `top.wanghaizhou.mangadb`. Its UI is Simplified Chinese and supports server setup, login, manga and tag browsing, manga details, paged and continuous-scroll readers, identity-isolated offline downloads, per-account reading positions with cross-device synchronization, settings, and logout.
+MangaDB maintains one web client for desktop and mobile. You can use it in a browser or install it as a progressive web app (PWA). Open the deployed server’s **HTTPS** address on your device. The Docker image includes the PWA. When deploying from source, run `npm run build:all` and then `npm start`.
 
-Administration is available in the web UI. Reading progress, completion, recent
-reading and favorites synchronize through the authenticated server. The Android
-and iOS apps save favorite changes made offline and synchronize them on reconnect.
-Existing mobile manga favorites are imported on the first successful connection
-after upgrading. Downloads and reader preferences stay on the device.
+- **Android** — In [Chrome](https://support.google.com/chrome/answer/9658361?co=GENIE.Platform%3DAndroid&hl=en), tap **More → Install and create shortcut → Install** and follow the prompts.
+- **iPhone and iPad** — In Safari, open the share menu and choose **Add to Home Screen**. On iPad, you may need to tap **View More** first. Enable **Open as Web App** if shown, then tap **Add**. [iPhone guide](https://support.apple.com/guide/iphone/iphea86e5236/ios) · [iPad guide](https://support.apple.com/guide/ipad/ipad8f1f7a29/ipados)
 
-Apply the database migrations with `npx prisma migrate deploy` before deploying
-the updated API and clients. See [reading progress synchronization](docs/reading-progress.md)
-for progress conflict rules, API details and verification.
+### Switching from the native app
 
-### Mobile toolchain
+MangaDB has stopped releasing native Android and iOS apps. Before uninstalling the old app, open it online and let it sync. Launch the PWA, sign in to **the same server with the same account**, and check your reading positions, completion status, history and favorites. The PWA cannot access unsynced changes, downloaded books or reader preferences stored in the old app.
 
-- Node.js 20.19.4 or later in the Node 20 line; this project was validated with Node.js 20.20.2
-- Android Studio with JDK 17, Android SDK Platform 36, Build Tools 36.0.0, NDK 27.1.12297006, and CMake 3.22.1
-- Xcode 26.2 and CocoaPods for iOS Simulator builds
+### Offline use
 
-Install the mobile dependencies separately; installing the repository root does not install `mobile/node_modules`:
+The PWA saves reading progress locally and retries synchronization when the connection returns. Opening a manga or changing favorites or folders requires a connection. The PWA does not download entire books for offline reading. For a complete offline copy, use an [OPDS](#opds) reader to download a CBZ (ZIP) archive. The external reader manages the file.
 
-```bash
-npm --prefix mobile ci
-```
-
-The versions follow the [Expo SDK 55 compatibility matrix](https://docs.expo.dev/versions/v55.0.0/). See the [Android SDK setup guide](https://developer.android.com/about/versions/16/setup-sdk) when Platform 36 or Build Tools 36.0.0 are missing. With the Android SDK licenses accepted, the first Gradle build can install the pinned NDK and CMake automatically.
-
-### Development and server connection
-
-Start the API and Expo in separate terminals:
-
-```bash
-npm run dev
-npm run mobile:dev
-```
-
-Use `npm run mobile:android` or `npm run mobile:ios` to generate and run a local native project. Useful server addresses are:
-
-- Android Emulator: `http://10.0.2.2:3000`
-- iOS Simulator: `http://localhost:3000`
-- Physical phone on the same Wi-Fi: `http://<computer-LAN-IP>:3000` or a `.local` hostname
-
-Public servers must use trusted HTTPS, and release artifacts are HTTPS-only by default. The app rejects public HTTP and does not bypass self-signed HTTPS certificate errors. iOS still includes the local-network usage description and the narrow ATS local-network exception needed by opted-in self-hosted builds.
-
-To build a client for a trusted LAN server that has no TLS endpoint, opt in explicitly before native generation:
-
-```bash
-MANGADB_ALLOW_LAN_HTTP=true npm run mobile:build:android
-MANGADB_ALLOW_LAN_HTTP=true npm run mobile:build:ios
-```
-
-An opted-in build permits loopback HTTP directly and asks for confirmation before saving a private-network IP or `.local` HTTP address. Public HTTP remains rejected by application-level validation. Android cannot express arbitrary RFC1918 addresses in Network Security Config, so its opt-in native capability is necessarily process-wide; the URL validator is the narrower enforcement boundary. Do not enable this option for public distribution.
-
-### Validation
-
-```bash
-npm run mobile:typecheck
-npm run mobile:test
-cd mobile && npx expo install --check
-```
-
-The root `npm run build:all` command builds only the web client and API; run the native build commands below separately.
-
-### Automated mobile releases
-
-Pushing a `mobile-v*` tag runs the independent mobile release workflow. For example:
-
-```bash
-git tag mobile-v0.2.0
-git push origin mobile-v0.2.0
-```
-
-The workflow validates the Expo project, builds both platforms in the default HTTPS-only mode, and creates a GitHub Release named `MangaDB Mobile 0.2.0` with:
-
-- `mangadb-0.2.0.apk`: an Android test APK signed with the Expo template debug key
-- `mangadb-0.2.0.ipa`: an unsigned iOS device application
-
-The version embedded in each app is derived from the tag, while the native build number uses the GitHub Actions run number. The APK is intended for Android sideloading. The IPA must be re-signed with a valid Apple certificate and provisioning profile before it can be installed on a physical iPhone; it cannot be submitted directly to the App Store.
-
-### Android test APK
-
-The Release build requires JDK 17. On macOS, Android Studio's bundled runtime can be selected before building:
-
-```bash
-export JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home"
-export ANDROID_HOME="$HOME/Library/Android/sdk"
-npm run mobile:build:android
-```
-
-The APK is written to `mobile/android/app/build/outputs/apk/release/app-release.apk` and can be installed with `adb install -r mobile/android/app/build/outputs/apk/release/app-release.apk`. It is signed with the Expo template's debug key for local testing and is not a store-distribution artifact.
-
-Set `MANGADB_ALLOW_LAN_HTTP=true` on the same command only for a private sideloaded build that must connect to a trusted LAN HTTP server.
-
-### iOS Simulator Release
-
-```bash
-npm run mobile:build:ios
-```
-
-To choose a specific simulator, list devices with `xcrun simctl list devices available`, then run `npm --prefix mobile run build:ios:simulator -- --device <simulator-UUID>`. The command builds, installs, and launches a Release Simulator app; it does not produce an IPA. The `.app` is normally under `~/Library/Developer/Xcode/DerivedData/MangaDB-*/Build/Products/Release-iphonesimulator/MangaDB.app`.
-
-Simulator builds do not require an Apple Developer account. Physical iPhone installation and IPA output require Apple signing and provisioning and are outside this release's scope.
-
-### Continuous Native Generation
-
-`mobile/android/` and `mobile/ios/` are ignored generated directories. The native build scripts use a clean Expo prebuild, so do not make persistent changes inside them. A later clean Android build removes earlier Android build output; copy an APK elsewhere before rebuilding Android if it must be retained.
+When upgrading the server outside Docker, apply pending migrations with `npx prisma migrate deploy`. See [reading progress synchronization](docs/reading-progress.md) for conflict rules, API details and verification.
 
 ## Environment Variables
 
@@ -221,7 +128,7 @@ git tag v0.5.0
 git push origin v0.5.0
 ```
 
-This produces `ghcr.io/wang-hz/mangadb:v0.5.0` and `ghcr.io/wang-hz/mangadb:latest`. Docker releases and `mobile-v*` releases are independent; neither workflow triggers the other.
+This produces `ghcr.io/wang-hz/mangadb:v0.5.0` and `ghcr.io/wang-hz/mangadb:latest`.
 
 ```bash
 docker run -d \
@@ -306,7 +213,7 @@ For production or public-facing deployments:
 ## Building
 
 ```bash
-# Build everything (frontend + backend)
+# Build the installable web client and API
 npm run build:all
 
 # Backend only
@@ -316,4 +223,4 @@ npm run build
 npm run web:build
 ```
 
-Mobile builds are documented in [Expo Mobile App](#expo-mobile-app) and are intentionally not part of `build:all`.
+The API serves the built PWA from `web/dist/`.

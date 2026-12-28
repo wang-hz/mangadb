@@ -1,9 +1,8 @@
 # Reading progress synchronization
 
-Android, iOS and the web reader synchronize reading positions, paged/scroll mode,
+The browser and installed PWA synchronize reading positions, paged/scroll mode,
 reading/completed state and recent-reading visibility for the same user on the
-same MangaDB server. Downloads, zoom, brightness and reader preferences remain
-device-local. OPDS clients do not participate in this protocol.
+same MangaDB server. OPDS clients do not participate in this protocol.
 
 Horizontal and vertical paging both send `paged`. Both continuous directions send
 `scroll`. The web URL keeps `mode=flip` or `mode=scroll`. Direction, axis, pairing,
@@ -28,7 +27,7 @@ use `pageIndex: 1`.
 
 ## Upgrade
 
-Apply the new migration before deploying the API and clients:
+Apply pending migrations and build the API and PWA when deploying from source.
 
 ```bash
 npx prisma migrate deploy
@@ -38,38 +37,34 @@ npm run build:all
 
 The `reading_progress` table is owned by `(user_uuid, manga_uuid)`. Deleting a
 user or manga cascades to its progress. No environment variables are added.
-Mobile clients automatically import their existing identity-scoped progress once,
-including older standalone manga keys, using the original reading timestamps.
-Untimed legacy unread tombstones cannot establish cross-device ordering and are
-not uploaded as fresh deletions. Local entries missing from the server are removed
-when an upload acknowledges that the manga no longer exists.
+This release keeps the server records and the existing browser database format.
+If you used the retired native app, [sync before switching](../README.md#switching-from-the-native-app).
+The PWA cannot import unsynced records from another app's private storage.
 
 ## Synchronization and conflicts
 
-Both clients persist local state and a coalesced upload queue before confirming a
-save. The mobile queue lives alongside its authoritative progress index in
-AsyncStorage; the web queue uses IndexedDB transactions that serialize writes
-across tabs. Failed requests retain the queue for retry, including after restart.
+The PWA saves local state and the latest pending change for each manga in one
+IndexedDB transaction. Records are scoped to the server origin and account UUID.
+Transactions serialize writes across tabs. Failed requests retain the queue for
+retry, including after restart. Acknowledging that a manga no longer exists clears
+its local entry if the pending operation ID still matches.
 New local edits made during an upload cannot be cleared by that upload's response.
 
-Synchronization runs at login, foreground/focus, reconnect and reader entry,
-periodically every 15 seconds while active, and on reader exit/background as a
-best effort. Manual refresh requests a sync without blocking access to local data.
-Reader startup waits up to 1.2 seconds for sync and then uses the available local
-position. Remote changes update catalog/detail/recent state; an open reader keeps
-its position until the next visit. Explicit page/mode URL parameters override
-saved progress. Recent reading retains up to 100 visible manga summaries; older
-progress remains available for continuation.
+The PWA syncs at login, on focus, on reconnect, on reader entry and every 15
+seconds while visible. It also attempts to sync when the reader closes or the
+page goes into the background. Reader startup waits up to 1.2 seconds for sync
+and then uses the available local position. Remote changes update the catalog,
+details and history. An open reader keeps its position until the next visit.
+Explicit page/mode URL parameters override saved progress. History shows up to
+100 manga summaries. Older records remain available for continuation.
 
-The winning operation is the one with the latest millisecond timestamp; equal
+The winning operation is the one with the latest millisecond timestamp. Equal
 timestamps use the lexically greater operation UUID. PostgreSQL performs the
 comparison atomically. Upload arrival order and page distance do not determine
 the winner, so backward reading and explicit rereads are supported. Devices use
-server-time calibration for new operations. Ordinary historical imports retain
-their timestamps; impossible future queued timestamps are corrected after clock
-calibration. Operation times still depend on reasonably accurate device clocks
-while offline, so this is not a causal ordering guarantee across disconnected
-devices.
+server-time calibration for new operations. The client corrects queued timestamps
+more than a minute ahead of the server clock. If disconnected devices have
+inaccurate clocks, offline operations may appear out of order.
 
 Marking unread stores a timestamped deletion tombstone rather than removing the
 server row. Removing from recent preserves position/completion and stores the
@@ -84,8 +79,9 @@ All endpoints require the existing bearer-token or cookie authentication under
 `/api/mangadb/reading-progress`. Ownership always comes from authentication, never
 from a body/query user UUID. Web clients send `X-MangaDB-User` as an assertion;
 a different authenticated user returns 403 before reading or writing any progress.
-Responses use `Cache-Control: no-store` and vary on the assertion header. The PWA
-uses a dedicated `NetworkOnly` route for progress; IndexedDB supplies offline state.
+Responses use `Cache-Control: no-store` and vary on the assertion header. The
+service worker leaves API requests to the browser. IndexedDB supplies offline
+progress and the pending upload queue.
 
 - `GET /`: query `limit` (1–100, default 100) and optional `after` manga UUID.
   Returns `{ items, next, serverTime }`, ordered by manga UUID, including tombstones.
@@ -121,8 +117,6 @@ losing a conflict receives the existing winner; retries do not refresh its time.
 npm test
 npm run typecheck
 npm run build:all
-npm run mobile:typecheck
-npm run mobile:test
 ```
 
 Database/HTTP tests are skipped by the default suite and must run against a
@@ -134,11 +128,11 @@ PROGRESS_TEST_DATABASE_URL='postgresql://USER:PASSWORD@HOST:PORT/TEST_DB' npm ru
 
 Coverage includes atomic concurrent writes, user isolation, authentication,
 stale-tab assertions, repeated/out-of-order uploads, deletion tombstones, missing
-manga, migration, offline queue recreation, edits during upload, scrolling page
-selection and URL overrides. Browser acceptance additionally covers two isolated
-browser contexts, the actual mobile `ApiClient` exchanging progress with the web,
-offline edits followed by reload, immediate exit after reread, tab notifications
-and an installed service worker across a cookie/account change.
+manga, offline queue recreation, edits during upload, scrolling page selection
+and URL overrides.
 
-Physical Android/iOS device acceptance remains a release check: verify background
-termination, downloaded offline manga, reconnection and account/server changes.
+For browser acceptance, sign in to the same server and account in two isolated
+browser contexts. Confirm that progress syncs in both directions. Check offline
+progress changes followed by reconnection, immediate exit after rereading, tab
+notifications and an account change while the service worker is active. On Android
+and iOS, install the PWA and verify progress after backgrounding and reopening it.

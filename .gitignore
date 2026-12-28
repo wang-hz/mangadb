@@ -3,6 +3,8 @@
 /http/
 /src/generated/prisma/
 /web/dist/
+# Local builds and signing files from older native checkouts
+/mobile/
 node_modules/
 .env
 AGENTS.md

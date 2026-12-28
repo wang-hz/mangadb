@@ -5,6 +5,7 @@ web/node_modules
 # Build outputs (built inside Docker)
 dist
 web/dist
+mobile
 
 # Environment files with real secrets
 .env
