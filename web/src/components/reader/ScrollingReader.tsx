@@ -44,7 +44,7 @@ export function ScrollingReader({
     let lastScroll = 0
     const position = () => horizontal ? root.scrollLeft : window.scrollY
     const extent = () => horizontal ? root.clientWidth : window.innerHeight
-    const maxOffset = () => (horizontal ? root.scrollWidth : root.scrollHeight) - extent()
+    const maxOffset = () => Math.max(0, (horizontal ? root.scrollWidth : root.scrollHeight) - extent())
     const measure = (index: number) => {
       const rect = root.children[index].getBoundingClientRect()
       return horizontal ? horizontalPageBounds(rect, root.getBoundingClientRect(), rtl) : rect
@@ -55,9 +55,13 @@ export function ScrollingReader({
     const align = () => {
       const { top, bottom } = measure(anchor.current)
       const delta = top - inset() - anchorOffset * (bottom - top)
-      if (Math.abs(delta) > 0.5) {
-        if (horizontal) root.scrollBy(sign * delta, 0)
-        else window.scrollBy(0, delta)
+      // iOS can apply a relative scroll twice during layout changes. Clamp the
+      // absolute target so a short last page can settle above the home indicator.
+      const current = sign * position()
+      const target = Math.min(maxOffset(), Math.max(0, current + delta))
+      if (Math.abs(target - current) > 0.5) {
+        if (horizontal) root.scrollTo(sign * target, 0)
+        else window.scrollTo(0, target)
       }
       lastScroll = position()
     }

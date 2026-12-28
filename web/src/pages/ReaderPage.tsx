@@ -59,8 +59,15 @@ export default function ReaderPage() {
   if (!manga || manga.uuid !== uuid || (!ready && !error)) {
     return <div className="reader-loading"><Spin size="large" /></div>
   }
-  if (!ready) return <Alert type="error" message={t('progress.storageError')} action={<Button onClick={() => window.location.reload()}>{t('common.retry')}</Button>} />
-  if (!totalPages) return <Alert message={t('progress.emptyPages')} action={<Button onClick={back}>{t('common.back')}</Button>} />
+  if (!ready || !totalPages) {
+    return (
+      <div className="reader-notice">
+        {!ready
+          ? <Alert type="error" message={t('progress.storageError')} action={<Button onClick={() => window.location.reload()}>{t('common.retry')}</Button>} />
+          : <Alert message={t('progress.emptyPages')} action={<Button onClick={back}>{t('common.back')}</Button>} />}
+      </div>
+    )
+  }
 
   const selected = mode === 'flip' ? 'paged' : 'scroll'
   const axis = mode === 'flip' ? preferences.pagedAxis : preferences.scrollAxis

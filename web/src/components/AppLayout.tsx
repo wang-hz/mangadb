@@ -61,8 +61,8 @@ export default function AppLayout() {
   ]
 
   return (
-    <Layout style={{ minHeight: '100vh' }}>
-      <Header style={{ display: 'flex', alignItems: 'center', padding: isMobile ? '0 16px' : '0 24px', gap: 16 }}>
+    <Layout className={isMobile ? 'app-layout mobile' : 'app-layout'}>
+      <Header>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, whiteSpace: 'nowrap' }}>
           <img src="/favicon.svg" style={{ width: 30, height: 30, flexShrink: 0 }} />
           <div style={{ color: 'white', fontWeight: 700, fontSize: 17 }}>MangaDB</div>
@@ -110,27 +110,12 @@ export default function AppLayout() {
           </span>
         </Dropdown>
       </Header>
-      <Content style={{
-        padding: isMobile ? '12px' : '24px',
-        paddingBottom: isMobile ? 'calc(12px + 56px)' : '24px',
-        background: '#fff',
-        minHeight: 280,
-      }}>
+      <Content>
         {uuid && <FavoritesProvider key={uuid} userUuid={uuid}><Outlet /></FavoritesProvider>}
       </Content>
 
       {isMobile && (
-        <div style={{
-          position: 'fixed',
-          bottom: 0,
-          left: 0,
-          right: 0,
-          height: 56,
-          background: '#001529',
-          borderTop: '1px solid rgba(255,255,255,0.1)',
-          display: 'flex',
-          zIndex: 1000,
-        }}>
+        <div className="app-bottom-nav">
           {navItems.map(item => (
             <div
               key={item.key}
