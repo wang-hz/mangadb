@@ -2,9 +2,12 @@ import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
 import { VitePWA } from 'vite-plugin-pwa'
 
+const headerBg = '#001529'
+
 export default defineConfig({
   define: {
     __APP_VERSION__: JSON.stringify(process.env.VITE_APP_VERSION ?? 'dev'),
+    'import.meta.env.VITE_HEADER_BG': JSON.stringify(headerBg),
   },
   plugins: [
     react(),
@@ -16,8 +19,8 @@ export default defineConfig({
         short_name: 'MangaDB',
         lang: 'zh-CN',
         description: '漫画数据库',
-        theme_color: '#111827',
-        background_color: '#111827',
+        theme_color: headerBg,
+        background_color: headerBg,
         display: 'standalone',
         start_url: '/',
         icons: [

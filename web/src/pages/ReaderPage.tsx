@@ -1,6 +1,6 @@
 import { ArrowLeftOutlined, ReloadOutlined, SettingOutlined } from '@ant-design/icons'
 import { Alert, Button, ConfigProvider, message, Spin, theme } from 'antd'
-import { useEffect, useState } from 'react'
+import { useEffect, useLayoutEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useNavigate, useParams } from 'react-router-dom'
 import { api } from '../api'
@@ -24,6 +24,18 @@ export default function ReaderPage() {
     useReaderProgress(manga, preferences.defaultMode)
   const totalPages = manga?.pages.length ?? 0
   const back = () => navigate(`/mangas/${uuid}`, { replace: true })
+
+  useLayoutEffect(() => {
+    const root = document.documentElement
+    const theme = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]')
+    const appColor = root.style.getPropertyValue('--header-bg')
+    const setHeaderColor = (color: string) => {
+      root.style.setProperty('--header-bg', color)
+      if (theme) theme.content = color
+    }
+    setHeaderColor('#19191c')
+    return () => setHeaderColor(appColor)
+  }, [])
 
   useEffect(() => {
     if (!uuid) return

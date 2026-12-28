@@ -6,13 +6,18 @@
   --safe-area: var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left);
 }
 
+/* Match the header even when overscroll exposes the page behind the status bar. */
+:root, .ant-layout.app-layout {
+  background-color: var(--header-bg);
+}
+
 /* Keep a dark backdrop under the translucent iOS status bar as the page scrolls. */
 #root::before {
   content: '';
   position: fixed;
   inset: 0 0 auto;
   height: var(--safe-top);
-  background: #001529;
+  background: var(--header-bg);
   pointer-events: none;
   z-index: 99;
 }
@@ -36,6 +41,7 @@
   display: flex;
   align-items: center;
   gap: 16px;
+  background: var(--header-bg);
   padding-left: calc(var(--header-gutter) + var(--safe-left));
   padding-right: calc(var(--header-gutter) + var(--safe-right));
 }
@@ -53,7 +59,7 @@
   display: flex;
   height: calc(var(--nav-height) + var(--safe-bottom));
   padding: 0 var(--safe-right) var(--safe-bottom) var(--safe-left);
-  background: #001529;
+  background: var(--header-bg);
   border-top: 1px solid rgba(255, 255, 255, 0.1);
   z-index: 1000;
 }
