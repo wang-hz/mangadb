@@ -10,12 +10,11 @@ interface ScrollingReaderProps {
   pageIndex: number
   onPageChange: (index: number) => void
   preferences: ReaderPreferences
-  toolbarHeight: number
   paused: boolean
 }
 
 export function ScrollingReader({
-  uuid, pageCount, pageIndex, onPageChange, preferences, toolbarHeight, paused,
+  uuid, pageCount, pageIndex, onPageChange, preferences, paused,
 }: ScrollingReaderProps) {
   const { t } = useTranslation()
   const surface = useRef<HTMLElement>(null)
@@ -35,7 +34,10 @@ export function ScrollingReader({
     const root = surface.current
     if (!root || !pageCount) return
     const scroller = horizontal ? root : window
-    const inset = horizontal ? 0 : toolbarHeight
+    // Window scrolling includes the vertical padding. The horizontal scroller
+    // has its own viewport, which may start away from the edge of the screen.
+    const style = getComputedStyle(root)
+    const inset = () => horizontal ? 0 : parseFloat(style.paddingTop)
     const sign = rtl ? -1 : 1
     let frame = 0
     let anchorOffset = 0
@@ -45,14 +47,14 @@ export function ScrollingReader({
     const maxOffset = () => (horizontal ? root.scrollWidth : root.scrollHeight) - extent()
     const measure = (index: number) => {
       const rect = root.children[index].getBoundingClientRect()
-      return horizontal ? horizontalPageBounds(rect, extent(), rtl) : rect
+      return horizontal ? horizontalPageBounds(rect, root.getBoundingClientRect(), rtl) : rect
     }
 
     // Keep the logical page in place while earlier lazy images acquire their
     // intrinsic dimensions. A layout correction must never write progress.
     const align = () => {
       const { top, bottom } = measure(anchor.current)
-      const delta = top - inset - anchorOffset * (bottom - top)
+      const delta = top - inset() - anchorOffset * (bottom - top)
       if (Math.abs(delta) > 0.5) {
         if (horizontal) root.scrollBy(sign * delta, 0)
         else window.scrollBy(0, delta)
@@ -66,7 +68,7 @@ export function ScrollingReader({
     }
     const record = (index: number) => {
       const { top, bottom } = measure(index)
-      const offset = (top - inset) / Math.max(1, bottom - top)
+      const offset = (top - inset()) / Math.max(1, bottom - top)
       anchorOffset = index === pageCount - 1 ? Math.min(0, offset) : offset
       if (index === anchor.current) return
       anchor.current = index
@@ -82,7 +84,8 @@ export function ScrollingReader({
         return
       }
       lastScroll = position()
-      const index = visibleReaderPage({ length: pageCount, measure }, extent(), inset)
+      const end = horizontal ? extent() : extent() - parseFloat(style.paddingBottom)
+      const index = visibleReaderPage({ length: pageCount, measure }, end, inset())
       if (index !== null) record(index)
     }
     const onScroll = () => {
@@ -140,6 +143,7 @@ export function ScrollingReader({
     const resize = new ResizeObserver(() => {
       if (!frame) align()
     })
+    resize.observe(root, { box: 'border-box' })
     for (const page of root.children) resize.observe(page)
     align()
     window.addEventListener('resize', align)
@@ -159,7 +163,7 @@ export function ScrollingReader({
       window.removeEventListener('keydown', onKey)
       jump.current = undefined
     }
-  }, [horizontal, rtl, toolbarHeight, pageCount, scrollGap, scrollSize, uuid])
+  }, [horizontal, rtl, pageCount, scrollGap, scrollSize, uuid])
 
   useLayoutEffect(() => {
     if (pageIndex !== anchor.current) jump.current?.(pageIndex)
@@ -169,17 +173,8 @@ export function ScrollingReader({
     <main
       ref={surface}
       dir={rtl ? 'rtl' : 'ltr'}
-      style={{
-        display: 'flex', alignItems: 'center', background: '#141414', gap: scrollGap,
-        overflowAnchor: 'none',
-        // Use window scrolling vertically so mobile browsers can collapse their toolbars.
-        ...(horizontal
-          ? {
-              position: 'fixed', inset: `${toolbarHeight}px 0 0`, overflowX: 'auto',
-              overflowY: 'hidden', overscrollBehaviorX: 'contain', justifyContent: 'safe center',
-            }
-          : { flexDirection: 'column', paddingTop: toolbarHeight, minHeight: '100vh' }),
-      }}
+      className={horizontal ? 'reader-scroll-horizontal' : 'reader-scroll-vertical'}
+      style={{ gap: scrollGap }}
     >
       {Array.from({ length: pageCount }, (_, index) => (
         <img

@@ -18,11 +18,13 @@ export function resolveReaderPosition(
 
 type PageBounds = { top: number; bottom: number }
 
-// Mirror horizontal bounds into reading order without reversing source indices.
-export function horizontalPageBounds(rect: { left: number; right: number }, width: number, rtl: boolean): PageBounds {
+type HorizontalBounds = { left: number; right: number }
+
+// Measure from the scroller's leading edge without reversing source indices.
+export function horizontalPageBounds(rect: HorizontalBounds, viewport: HorizontalBounds, rtl: boolean): PageBounds {
   return rtl
-    ? { top: width - rect.right, bottom: width - rect.left }
-    : { top: rect.left, bottom: rect.right }
+    ? { top: viewport.right - rect.right, bottom: viewport.right - rect.left }
+    : { top: rect.left - viewport.left, bottom: rect.right - viewport.left }
 }
 
 export function visibleReaderPage(

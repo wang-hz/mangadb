@@ -24,10 +24,24 @@ it('tracks the visible scrolling page under the toolbar rather than URL state', 
 it('tracks identical source pages in both horizontal directions, including gaps', () => {
   const leftToRight = [{ left: -392, right: 192 }, { left: 208, right: 808 }, { left: 824, right: 1424 }];
   const rightToLeft = [{ left: 608, right: 1192 }, { left: -8, right: 592 }, { left: -624, right: -24 }];
-  const forward = leftToRight.map(rect => horizontalPageBounds(rect, 800, false));
-  const reversed = rightToLeft.map(rect => horizontalPageBounds(rect, 800, true));
+  const viewport = { left: 0, right: 800 };
+  const forward = leftToRight.map(rect => horizontalPageBounds(rect, viewport, false));
+  const reversed = rightToLeft.map(rect => horizontalPageBounds(rect, viewport, true));
   assert.deepEqual(reversed, forward);
   assert.equal(visibleReaderPage(reversed, 800, 0), 1);
+});
+
+it('measures horizontal pages from the safe edge in either reading direction', () => {
+  const viewport = { left: 59, right: 793 };
+  const aligned = { top: 0, bottom: 200 };
+  assert.deepEqual(horizontalPageBounds({ left: 59, right: 259 }, viewport, false), aligned);
+  assert.deepEqual(horizontalPageBounds({ left: 593, right: 793 }, viewport, true), aligned);
+});
+
+it('excludes both the toolbar and the home indicator from the visible reading area', () => {
+  const pages = [{ top: -300, bottom: 270 }, { top: 270, bottom: 830 }];
+  assert.equal(visibleReaderPage(pages, 852 - 34, 52 + 59), 1);
+  assert.equal(visibleReaderPage([{ top: -300, bottom: 600 }, { top: 600, bottom: 830 }], 852 - 34, 52 + 59), 0);
 });
 
 it('handles short pages at both ends without prematurely completing', () => {

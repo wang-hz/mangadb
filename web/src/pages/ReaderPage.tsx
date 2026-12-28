@@ -13,8 +13,6 @@ import type { Manga } from '../types'
 import { READING_OPTIONS, type ReaderPreferences } from '../utils/readerLayout'
 import { loadReaderPreferences, saveReaderPreferences } from '../utils/readerPreferences'
 
-const TOP_BAR_H = 52
-
 export default function ReaderPage() {
   const { uuid } = useParams<{ uuid: string }>()
   const navigate = useNavigate()
@@ -72,7 +70,7 @@ export default function ReaderPage() {
 
   return (
     <ConfigProvider theme={{ algorithm: theme.darkAlgorithm }}>
-      <div className="reader-screen" style={{ '--reader-bar': `${TOP_BAR_H}px` } as React.CSSProperties}>
+      <div className="reader-screen">
         <header className="reader-header">
           <Button aria-label={t('common.back')} type="text" icon={<ArrowLeftOutlined />} onClick={back} />
           <span className="reader-title">{manga.displayTitle}</span>
@@ -89,7 +87,7 @@ export default function ReaderPage() {
         </header>
         {mode === 'flip'
           ? <PagedReader key={uuid} {...surface} />
-          : <ScrollingReader key={scrollKey} {...surface} toolbarHeight={TOP_BAR_H} />}
+          : <ScrollingReader key={scrollKey} {...surface} />}
         <ReaderSettings
           open={settingsOpen} onClose={() => setSettingsOpen(false)}
           mode={selected} preferences={preferences} onChange={update}
