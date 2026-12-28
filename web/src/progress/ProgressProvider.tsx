@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useLocation } from 'react-router-dom'
-import { ProgressSynchronizer, type RemoteProgress, type SyncState } from '../../../mobile/src/sync/protocol'
+import { ProgressSynchronizer, type RemoteProgress, type SyncState } from './protocol'
 import { request } from '../api/request'
 import { getUuid } from '../utils/token'
 import { WebProgressStore } from './store'

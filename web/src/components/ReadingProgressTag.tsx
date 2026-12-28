@@ -1,7 +1,7 @@
 import { Tag } from 'antd'
 import type { CSSProperties } from 'react'
 import { useTranslation } from 'react-i18next'
-import type { RemoteProgress } from '../../../mobile/src/sync/protocol'
+import type { RemoteProgress } from '../progress/protocol'
 
 interface Props {
   entry?: RemoteProgress

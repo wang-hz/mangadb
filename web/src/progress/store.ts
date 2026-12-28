@@ -1,4 +1,4 @@
-import { calibrate, emptySyncState, mergeRemote, queueOperation, type ProgressOperation, type RemoteProgress, type SyncState, type SyncStore } from '../../../mobile/src/sync/protocol'
+import { calibrate, emptySyncState, mergeRemote, queueOperation, type ProgressOperation, type RemoteProgress, type SyncState, type SyncStore } from './protocol'
 import { createOperationId } from '../utils/operationId'
 
 let database: Promise<IDBDatabase> | null = null
@@ -41,7 +41,6 @@ export class WebProgressStore implements SyncStore {
   }
 
   read(): Promise<SyncState> { return this.transaction(state => state) }
-  prepare(): Promise<void> { return this.transaction(state => { state.imported = true }, true) }
   calibrate(serverTime: string): Promise<void> { return this.transaction(state => calibrate(state, serverTime), true) }
   pending(): Promise<ProgressOperation[]> { return this.transaction(state => Object.values(state.pending)) }
 

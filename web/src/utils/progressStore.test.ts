@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { it } from 'node:test';
 import { WebProgressStore } from '../progress/store';
-import type { RemoteProgress } from '../../../mobile/src/sync/protocol';
+import type { RemoteProgress } from '../progress/protocol';
 
 const manga = { uuid: randomUUID(), displayTitle: 'Fixture', originalTitle: 'Fixture', cover: 0, publishDate: null, createAt: '2026-01-01T00:00:00.000Z', updateAt: '2026-01-01T00:00:00.000Z' };
 

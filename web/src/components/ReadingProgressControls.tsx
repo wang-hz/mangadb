@@ -1,7 +1,7 @@
 import { Button, message, Space } from 'antd'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import type { ProgressManga } from '../../../mobile/src/sync/protocol'
+import type { ProgressManga } from '../progress/protocol'
 import { useProgress } from '../progress/ProgressProvider'
 import ReadingProgressTag from './ReadingProgressTag'
 
