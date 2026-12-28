@@ -41,3 +41,19 @@ it('normalizes each preference independently and preserves the axis for the inac
     ...DEFAULT_LAYOUT, defaultMode: 'paged', scrollAxis: 'horizontal', pagedAxis: 'vertical',
   })
 })
+
+it('upgrades saved layouts and distinguishes disabled gestures and timers from invalid choices', () => {
+  const prior = { pagedDirection: 'rtl', pagedLayout: 'auto', scrollGap: 16 }
+  assert.deepEqual(normalizeLayout(prior), {
+    ...DEFAULT_LAYOUT, ...prior, controlsAutoHideMs: 3000, doubleTapZoomScale: 2, keepAwake: false,
+  })
+  assert.deepEqual(normalizeLayout({
+    controlsAutoHideMs: 0, doubleTapZoomScale: 4, keepAwake: 'yes',
+  }), DEFAULT_LAYOUT)
+  for (const controlsAutoHideMs of [3000, 5000, null]) {
+    for (const doubleTapZoomScale of [2, 3, null]) {
+      const choices = { ...prior, controlsAutoHideMs, doubleTapZoomScale, keepAwake: true }
+      assert.deepEqual(normalizeLayout(choices), { ...DEFAULT_LAYOUT, ...choices })
+    }
+  }
+})

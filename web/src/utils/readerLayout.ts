@@ -22,6 +22,9 @@ export interface ReaderPreferences {
   scrollDirection: PagedDirection
   scrollSize: 'default' | 'narrow' | 'wide' | 'full'
   scrollGap: ScrollGap
+  controlsAutoHideMs: 3000 | 5000 | null
+  doubleTapZoomScale: 2 | 3 | null
+  keepAwake: boolean
 }
 
 export const DEFAULT_LAYOUT: ReaderPreferences = {
@@ -37,6 +40,9 @@ export const DEFAULT_LAYOUT: ReaderPreferences = {
   scrollDirection: 'ltr',
   scrollSize: 'default',
   scrollGap: 0,
+  controlsAutoHideMs: 3000,
+  doubleTapZoomScale: 2,
+  keepAwake: false,
 }
 
 export function normalizeLayout(value: unknown): ReaderPreferences {
@@ -57,6 +63,11 @@ export function normalizeLayout(value: unknown): ReaderPreferences {
     scrollSize: stored.scrollSize === 'narrow' || stored.scrollSize === 'wide' || stored.scrollSize === 'full'
       ? stored.scrollSize : 'default',
     scrollGap: stored.scrollGap === 8 || stored.scrollGap === 16 ? stored.scrollGap : 0,
+    controlsAutoHideMs: stored.controlsAutoHideMs === null || stored.controlsAutoHideMs === 5000
+      ? stored.controlsAutoHideMs : DEFAULT_LAYOUT.controlsAutoHideMs,
+    doubleTapZoomScale: stored.doubleTapZoomScale === null || stored.doubleTapZoomScale === 3
+      ? stored.doubleTapZoomScale : DEFAULT_LAYOUT.doubleTapZoomScale,
+    keepAwake: stored.keepAwake === true,
   }
 }
 
