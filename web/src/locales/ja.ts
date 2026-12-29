@@ -111,6 +111,7 @@ const ja = {
   'reader.prevPage': '前のページ',
   'reader.nextPage': '次のページ',
   'reader.settings': '閲覧設定',
+  'reader.showControls': '操作パネルを表示',
   'reader.mode': '閲覧モード',
   'reader.horizontalPages': '横めくり',
   'reader.verticalPages': '縦めくり',

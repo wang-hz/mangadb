@@ -111,6 +111,7 @@ const en = {
   'reader.prevPage': 'Previous',
   'reader.nextPage': 'Next',
   'reader.settings': 'Reader settings',
+  'reader.showControls': 'Show reader controls',
   'reader.mode': 'Reading mode',
   'reader.horizontalPages': 'Horizontal paging',
   'reader.verticalPages': 'Vertical paging',

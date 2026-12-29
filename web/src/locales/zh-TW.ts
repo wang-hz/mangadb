@@ -111,6 +111,7 @@ const zhTW = {
   'reader.prevPage': '上一頁',
   'reader.nextPage': '下一頁',
   'reader.settings': '閱讀設定',
+  'reader.showControls': '顯示閱讀控制列',
   'reader.mode': '閱讀模式',
   'reader.horizontalPages': '橫向翻頁',
   'reader.verticalPages': '直向翻頁',

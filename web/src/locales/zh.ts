@@ -111,6 +111,7 @@ const zh = {
   'reader.prevPage': '上一页',
   'reader.nextPage': '下一页',
   'reader.settings': '阅读设置',
+  'reader.showControls': '显示阅读控制栏',
   'reader.mode': '阅读模式',
   'reader.horizontalPages': '横向翻页',
   'reader.verticalPages': '竖向翻页',

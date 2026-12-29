@@ -59,6 +59,11 @@ export default function ReaderPage() {
     setVisible(current => show ?? !current)
   }, [])
 
+  function focusControls() {
+    setVisible(true)
+    requestAnimationFrame(() => header.current?.querySelector('button')?.focus())
+  }
+
   useEffect(() => {
     const delay = preferences.controlsAutoHideMs
     if (!ready || !visible || paused || keyboardFocus || delay === null) return
@@ -106,8 +111,7 @@ export default function ReaderPage() {
       if (event.key === 'Escape') back()
       if (event.key === 'Tab' && !visible) {
         event.preventDefault()
-        setVisible(true)
-        requestAnimationFrame(() => header.current?.querySelector('button')?.focus())
+        focusControls()
       }
     }
     window.addEventListener('keydown', handler)
@@ -115,9 +119,9 @@ export default function ReaderPage() {
   }, [uuid, state, modalOpen, visible])
 
   const changePreferences = (patch: Partial<ReaderPreferences>) => {
-    if (update(patch) && patch.defaultMode) {
-      changeMode(patch.defaultMode === 'paged' ? 'flip' : 'scroll')
-    }
+    if (!update(patch)) return false
+    if (patch.defaultMode) changeMode(patch.defaultMode === 'paged' ? 'flip' : 'scroll')
+    return true
   }
 
   function jump(page: number, reread = false) {
@@ -155,6 +159,11 @@ export default function ReaderPage() {
         onFocusCapture={event => setKeyboardFocus(event.target.matches(':focus-visible'))}
         onBlurCapture={() => setKeyboardFocus(false)}
       >
+        {!visible && (
+          <button type="button" className="reader-show-controls" onClick={focusControls}>
+            {t('reader.showControls')}
+          </button>
+        )}
         <header className="reader-header" hidden={!visible} ref={header}>
           <Button aria-label={t('common.back')} type="text" icon={<LeftOutlined />} onClick={back} />
           <span className="reader-title">{manga.displayTitle}</span>

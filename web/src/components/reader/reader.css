@@ -34,6 +34,14 @@
   background: var(--reader-panel);
 }
 .reader-header[hidden], .reader-controls[hidden] { display: none; }
+/* Keep an explicit action for assistive technology after the panels hide. */
+.reader-show-controls {
+  position: fixed;
+  width: 1px;
+  height: 1px;
+  clip-path: inset(50%);
+  overflow: hidden;
+}
 .reader-header .ant-btn {
   flex: none;
   width: 44px;
@@ -130,6 +138,7 @@
   cursor: pointer;
 }
 .ant-drawer.reader-sheet .ant-drawer-content-wrapper {
+  inset-inline: var(--safe-left) var(--safe-right);
   max-width: min(560px, 100% - var(--safe-left) - var(--safe-right));
   margin-inline: auto;
   max-height: 88vh;

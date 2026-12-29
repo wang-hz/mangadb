@@ -1,7 +1,7 @@
 import {
   CheckOutlined, ColumnHeightOutlined, ColumnWidthOutlined, SwapOutlined,
 } from '@ant-design/icons'
-import { Switch } from 'antd'
+import { message, Switch } from 'antd'
 import { useTranslation } from 'react-i18next'
 import {
   modePatch, PAGE_ANIMATIONS, PAGE_ANIMATION_DURATIONS, READING_OPTIONS, type ReaderMode, type ReaderPreferences,
@@ -22,15 +22,20 @@ interface ReaderSettingsProps {
   mode: ReaderMode
   preferences: ReaderPreferences
   wakeLockUnavailable?: boolean
-  onChange: (patch: Partial<ReaderPreferences>) => void
+  onChange: (patch: Partial<ReaderPreferences>) => boolean
 }
 
-export function ReaderSettings({ open, onClose, mode, preferences, onChange, wakeLockUnavailable }: ReaderSettingsProps) {
+export function ReaderSettings({ open, onClose, mode, preferences, onChange: save, wakeLockUnavailable }: ReaderSettingsProps) {
   const { t } = useTranslation()
+  const [notifications, holder] = message.useMessage()
   const paged = mode === 'paged'
   const axis = paged ? preferences.pagedAxis : preferences.scrollAxis
   const direction = paged ? 'pagedDirection' : 'scrollDirection'
   const showDirection = axis === 'horizontal' || (paged && preferences.pagedLayout !== 'single')
+
+  function onChange(patch: Partial<ReaderPreferences>) {
+    if (!save(patch)) notifications.error(t('reader.saveError'))
+  }
 
   function choices<K extends keyof ReaderPreferences>(
     key: K, title: string, options: [ReaderPreferences[K], string][],
@@ -56,6 +61,7 @@ export function ReaderSettings({ open, onClose, mode, preferences, onChange, wak
 
   return (
     <ReaderSheet title={t('reader.settings')} open={open} onClose={onClose}>
+      {holder}
       <p className="reader-local">{t('reader.local')}</p>
       <fieldset className="reader-field">
         <legend>{t('reader.mode')}</legend>
