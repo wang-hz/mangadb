@@ -188,6 +188,7 @@ const ja = {
   'reader.setCoverSuccess': '{{page}}ページ目を表紙に設定しました',
   'reader.setCoverError': '表紙の更新に失敗しました',
   'reader.loadError': 'マンガの読み込みに失敗しました',
+  'reader.pageError': '{{page}} ページを読み込めませんでした',
   'reader.pageLabel': '',
   'reader.pageUnit': 'ページ',
 

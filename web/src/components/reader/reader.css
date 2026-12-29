@@ -109,6 +109,26 @@
   background: var(--header-bg);
 }
 .reader-spread[aria-hidden="true"] { visibility: hidden; }
+.reader-image { position: relative; }
+.reader-page-failure {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 12px;
+  color: var(--reader-muted);
+  background: #212124;
+}
+.reader-page-failure button {
+  min-height: 44px;
+  padding-inline: 20px;
+  background: #343438;
+  border: 1px solid var(--reader-border);
+  color: white;
+  border-radius: 12px;
+  cursor: pointer;
+}
 .ant-drawer.reader-sheet .ant-drawer-content-wrapper {
   max-width: min(560px, 100% - var(--safe-left) - var(--safe-right));
   margin-inline: auto;

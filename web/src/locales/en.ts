@@ -188,6 +188,7 @@ const en = {
   'reader.setCoverSuccess': 'Page {{page}} set as cover',
   'reader.setCoverError': 'Failed to update cover',
   'reader.loadError': 'Failed to load manga',
+  'reader.pageError': 'Could not load page {{page}}.',
   'reader.pageLabel': 'Page',
   'reader.pageUnit': '',
 

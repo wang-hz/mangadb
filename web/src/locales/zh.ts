@@ -188,6 +188,7 @@ const zh = {
   'reader.setCoverSuccess': '已将第 {{page}} 页设为封面',
   'reader.setCoverError': '更新封面失败',
   'reader.loadError': '加载漫画失败',
+  'reader.pageError': '第 {{page}} 页加载失败',
   'reader.pageLabel': '第',
   'reader.pageUnit': '页',
 

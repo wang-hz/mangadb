@@ -2,7 +2,7 @@ import { useLayoutEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { horizontalPageBounds, visibleReaderPage } from '../../progress/reader'
 import { scrollImageSize, type ReaderPreferences } from '../../utils/readerLayout'
-import { onImgError } from './image'
+import { ReaderImage } from './ReaderImage'
 import { useReaderGestures } from './useReaderGestures'
 
 interface ScrollingReaderProps {
@@ -207,13 +207,11 @@ export function ScrollingReader({
             key={index} className="reader-image"
             style={horizontal ? { height: '100%', maxHeight: limit } : { width: '100%', maxWidth: limit }}
           >
-            <img
-              data-page={index} draggable={false}
-              src={`/api/file/mangas/${uuid}/pages/${index}`}
+            <ReaderImage
+              uuid={uuid} page={index}
               alt={`${t('reader.pageLabel')} ${index + 1}`}
               loading={index === pageIndex ? 'eager' : 'lazy'}
               style={{ aspectRatio: 'auto 2 / 3', [horizontal ? 'height' : 'width']: '100%' }}
-              onError={onImgError}
             />
           </div>
         ))}

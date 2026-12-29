@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, type MutableRefObject } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { ReaderPreferences } from '../../utils/readerLayout'
-import { onImgError } from './image'
+import { ReaderImage } from './ReaderImage'
 import type { PagedLayout } from './usePagedLayout'
 import { usePageTurn } from './usePageTurn'
 import { useReaderGestures } from './useReaderGestures'
@@ -78,15 +78,13 @@ export function PagedReader({
             >
               {images.map((page, column) => (
                 <div key={page} className="reader-image" style={{ width: `${100 / images.length}%` }}>
-                  <img
-                    data-page={page} draggable={false}
-                    src={`/api/file/mangas/${uuid}/pages/${page}`}
+                  <ReaderImage
+                    uuid={uuid} page={page}
                     alt={`${t('reader.pageLabel')} ${page + 1}`}
                     style={{
                       width: '100%', height: '100%', objectFit: pagedFit,
                       objectPosition: images.length === 1 ? 'center' : column === 0 ? 'right' : 'left',
                     }}
-                    onError={onImgError}
                   />
                 </div>
               ))}
