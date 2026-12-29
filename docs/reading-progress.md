@@ -6,7 +6,8 @@ same MangaDB server. OPDS clients do not participate in this protocol.
 
 Horizontal and vertical paging both send `paged`. Both continuous directions send
 `scroll`. The web URL keeps `mode=flip` or `mode=scroll`. Direction, axis, pairing,
-image size, spacing, page animation and speed are local preferences. New books
+image size, spacing, page animation, speed, control timeout, double-tap zoom and
+screen wake are local preferences. New books
 start in the device's default mode unless an explicit route overrides it.
 
 A turn to a two-page spread saves its first logical page, except that turning
@@ -21,9 +22,12 @@ Closing the book or rotating the screen during the animation preserves that page
 Previewing an effect, dragging a page partway or cancelling a turn leaves the
 saved position unchanged.
 
-The same test book is shown on [page 2 in the previous web reader](reader/web-before.png)
-and [pages 2–3 in the new two-page view](reader/web-spread.png). Both positions
-use `pageIndex: 1`.
+The [previous toolbar](reader/web-before.png), [floating controls](reader/web-controls.png)
+and [unobstructed page](reader/web-reading.png) all show page 5 of the same test book.
+Showing or hiding the controls leaves `pageIndex: 4` unchanged. The slider previews
+a destination until release. Canceling a drag, panning a zoomed image or browsing
+thumbnails leaves the saved page unchanged. Selecting a thumbnail or entering a
+page number jumps directly to the source page and resets zoom.
 
 ## Upgrade
 

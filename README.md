@@ -69,7 +69,11 @@ The database migration creates a private `Default` folder for each account with 
 
 ## Reader settings
 
-Select the gear in the reader toolbar to change your settings.
+Tap the center of the page to show or hide the controls. Select the gear in the top bar to adjust the current book, or open **Reader settings** from the user menu to set defaults for new books.
+
+- **Turn or jump to a page.** Tap the left or right edge for horizontal paging, or the top or bottom for vertical paging. You can also swipe. In all four modes, select a thumbnail, drag the slider or tap the page number to enter a destination. The info button shows book details and lets you return to the book or the original list.
+- **Zoom.** Pinch to zoom from 1× to 4×. Double-tap to toggle 2× zoom, or choose 3× or Off in settings. Drag with one finger to pan. Tap **1:1** to reset. On a keyboard, use `+`, `-` and `0` to zoom in, zoom out and reset.
+- **Controls and screen wake.** The controls hide after three seconds by default. You can change the delay to five seconds or disable auto-hide. Supported browsers can also keep the screen awake while you read.
 
 - **Horizontal or vertical paging** supports single pages, two-page spreads and automatic pairing in landscape. Keep the first image separate for covers, or switch it off to pair pages 1 and 2. Use **Fit to screen** for the full image or **Fill screen** to crop it to the available space.
 - **Page animation** offers None, Slide, Cover, Reveal and Fade. Slide at Standard speed (250 ms) is the default. Choose Fast (150 ms) or Slow (400 ms) to change the timing. Changing either setting previews the effect. Tap the sample to replay it. None hides the speed control and keeps your last speed. System reduced motion makes page changes instant.
@@ -78,7 +82,7 @@ Select the gear in the reader toolbar to change your settings.
 
 The server syncs the original page number and whether you were paging or scrolling. The browser or installed PWA saves layout, direction and animation settings locally, so a desktop spread can reopen on the same page in single-page mode on your phone.
 
-[Web settings](docs/reader/web-settings.png) · [Page animation settings](docs/reader/web-animation.png) · [Cover mid-turn](docs/reader/web-cover.png) · [Two-page view](docs/reader/web-spread.png)
+[Floating controls](docs/reader/web-controls.png) · [Controls hidden](docs/reader/web-reading.png) · [Reader settings](docs/reader/web-settings.png) · [Page animation and gestures](docs/reader/web-animation.png) · [Cover mid-turn](docs/reader/web-cover.png) · [Two-page view](docs/reader/web-spread.png)
 
 ## Install the PWA
 
