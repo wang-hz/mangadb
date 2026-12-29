@@ -303,3 +303,39 @@
   background: repeating-linear-gradient(122deg, var(--ink) 0 3px, var(--sky) 3px 8px);
 }
 .reader-motion-note { color: #ababba; font-size: 13px; margin: 0 0 10px; }
+
+.reader-info { overflow-wrap: anywhere; color: #fff; }
+.reader-info h2 { color: inherit; font-size: 21px; font-weight: 700; margin-bottom: 4px; }
+.reader-info p { color: #b8b8c0; margin: 4px 0 0; }
+.reader-info dl {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 10px;
+  margin: 18px 0;
+}
+.reader-info dt, .reader-info h3 { color: #b8b8c0; font-weight: 600; }
+.reader-info dd { text-align: end; margin: 0; }
+.reader-info ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+.reader-info li {
+  padding: 6px 10px;
+  border-radius: 10px;
+  background: #343438;
+  font-size: 13px;
+}
+.reader-return { display: flex; gap: 10px; margin: 20px 0 0; }
+.reader-return .ant-btn {
+  flex: 1;
+  min-height: 48px;
+  border-radius: 12px;
+  background: transparent;
+  font-weight: 600;
+  padding-inline: 8px;
+}
+.reader-info p[role="alert"] { color: #ff9c98; margin-top: 12px; }

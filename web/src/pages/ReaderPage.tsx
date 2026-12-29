@@ -1,11 +1,12 @@
-import { LeftOutlined, ReloadOutlined, SettingOutlined } from '@ant-design/icons'
+import { InfoCircleOutlined, LeftOutlined, ReloadOutlined, SettingOutlined } from '@ant-design/icons'
 import { Alert, Button, ConfigProvider, message, Spin, theme } from 'antd'
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { useNavigate, useParams } from 'react-router-dom'
+import { useLocation, useNavigate, useParams } from 'react-router-dom'
 import { api } from '../api'
 import { PagedReader } from '../components/reader/PagedReader'
 import { ReaderControls } from '../components/reader/ReaderControls'
+import { ReaderInfo } from '../components/reader/ReaderInfo'
 import { ReaderSettings } from '../components/reader/ReaderSettings'
 import { ScrollingReader } from '../components/reader/ScrollingReader'
 import { usePagedLayout } from '../components/reader/usePagedLayout'
@@ -18,10 +19,11 @@ import type { ReaderPreferences } from '../utils/readerLayout'
 export default function ReaderPage() {
   const { uuid } = useParams<{ uuid: string }>()
   const navigate = useNavigate()
+  const { state } = useLocation()
   const { t } = useTranslation()
   const [manga, setManga] = useState<Manga | null>(null)
   const { preferences, update } = useReaderPreferences()
-  const [settingsOpen, setSettingsOpen] = useState(false)
+  const [sheet, setSheet] = useState<'settings' | 'info' | null>(null)
   const [jumpOpen, setJumpOpen] = useState(false)
   const [jumpRevision, setJumpRevision] = useState(0)
   const [visible, setVisible] = useState(true)
@@ -29,14 +31,30 @@ export default function ReaderPage() {
   const [keyboardFocus, setKeyboardFocus] = useState(false)
   const turnRef = useRef<((forward: boolean) => void) | null>(null)
   const header = useRef<HTMLElement>(null)
-  const { readingRun, mode, currentPage, ready, error, completed, goToPage, changeMode, restart } =
+  const { readingRun, mode, currentPage, ready, error, completed, goToPage, changeMode, restart, saveBeforeReturn } =
     useReaderProgress(manga, preferences.defaultMode)
   const totalPages = manga?.pages.length ?? 0
   const layout = usePagedLayout(currentPage, mode === 'flip' ? totalPages : 0, preferences)
   const wakeLockUnavailable = useReaderWakeLock(ready && totalPages > 0 && preferences.keepAwake)
-  const modalOpen = settingsOpen || jumpOpen
+  const modalOpen = sheet !== null || jumpOpen
   const paused = modalOpen || interacting
-  const back = () => navigate(`/mangas/${uuid}`, { replace: true })
+  const back = () => {
+    if (state?.readerFrom === 'detail' || state?.readerFrom === 'recent') navigate(-1)
+    else navigate(`/mangas/${uuid}`, { replace: true })
+  }
+
+  function returnFromInfo(destination: 'detail' | 'list') {
+    // Pop only entries we know came from the library, tags or reading history.
+    if (destination === 'detail') {
+      if (state?.readerFrom === 'detail') navigate(-1)
+      else navigate(`/mangas/${uuid}`, {
+        replace: true, state: state?.readerFrom === 'recent' ? { from: '/recent' } : null,
+      })
+    } else if (state?.readerFrom === 'detail' && state.hasList) navigate(-2)
+    else if (state?.readerFrom === 'recent') navigate(-1)
+    else navigate('/mangas', { replace: true })
+  }
+
   const toggleControls = useCallback((show?: boolean) => {
     setVisible(current => show ?? !current)
   }, [])
@@ -71,6 +89,17 @@ export default function ReaderPage() {
   }, [uuid])
 
   useEffect(() => {
+    const dismiss = () => setSheet(null)
+    const hide = () => { if (document.hidden) dismiss() }
+    window.addEventListener('orientationchange', dismiss)
+    document.addEventListener('visibilitychange', hide)
+    return () => {
+      window.removeEventListener('orientationchange', dismiss)
+      document.removeEventListener('visibilitychange', hide)
+    }
+  }, [])
+
+  useEffect(() => {
     if (modalOpen) return
     const handler = (event: KeyboardEvent) => {
       if (event.defaultPrevented) return
@@ -83,7 +112,7 @@ export default function ReaderPage() {
     }
     window.addEventListener('keydown', handler)
     return () => window.removeEventListener('keydown', handler)
-  }, [uuid, modalOpen, visible])
+  }, [uuid, state, modalOpen, visible])
 
   const changePreferences = (patch: Partial<ReaderPreferences>) => {
     if (update(patch) && patch.defaultMode) {
@@ -136,8 +165,12 @@ export default function ReaderPage() {
             />
           )}
           <Button
+            type="text" aria-label={t('reader.info')} title={t('reader.info')}
+            icon={<InfoCircleOutlined />} onClick={() => setSheet('info')}
+          />
+          <Button
             type="text" aria-label={t('reader.settings')} title={t('reader.settings')}
-            icon={<SettingOutlined />} onClick={() => setSettingsOpen(true)}
+            icon={<SettingOutlined />} onClick={() => setSheet('settings')}
           />
         </header>
         {error && <span className="reader-error" role="alert">{t('progress.storageError')}</span>}
@@ -151,8 +184,12 @@ export default function ReaderPage() {
           onInteracting={setInteracting} onJumpOpenChange={setJumpOpen}
         />
         <ReaderSettings
-          open={settingsOpen} onClose={() => setSettingsOpen(false)}
+          open={sheet === 'settings'} onClose={() => setSheet(null)}
           mode={selected} preferences={preferences} onChange={changePreferences} wakeLockUnavailable={wakeLockUnavailable}
+        />
+        <ReaderInfo
+          manga={manga} open={sheet === 'info'} onClose={() => setSheet(null)}
+          saveBeforeReturn={saveBeforeReturn} onReturn={returnFromInfo}
         />
       </div>
     </ConfigProvider>

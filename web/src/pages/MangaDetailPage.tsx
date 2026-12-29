@@ -126,7 +126,12 @@ export default function MangaDetailPage() {
             <ReadingProgressTag entry={records[manga.uuid]} pageCount={manga.pages.length} />
             {pending && <span style={{ fontSize: 12, color: '#888' }}>{t('progress.pending')}</span>}
           </Space>
-          <Button type="primary" icon={<ReadOutlined />} block onClick={() => navigate(`/mangas/${manga.uuid}/read`)}>
+          <Button
+            type="primary" icon={<ReadOutlined />} block
+            onClick={() => navigate(`/mangas/${manga.uuid}/read`, {
+              state: { readerFrom: 'detail', hasList: Boolean(location.state?.from) },
+            })}
+          >
             {t(records[manga.uuid] && !records[manga.uuid].deleted ? 'progress.continue' : 'manga.startReading')}
           </Button>
           {manga.uuid === uuid && <FavoriteButton kind="manga" uuid={manga.uuid} showLabel block />}
