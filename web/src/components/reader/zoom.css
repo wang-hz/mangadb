@@ -1,0 +1,38 @@
+.reader-image {
+  flex: none;
+  overflow: hidden;
+  overflow: clip;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+.reader-spread[aria-hidden="true"] { pointer-events: none; }
+.reader-image img { display: block; }
+@media (prefers-reduced-motion: no-preference) {
+  .reader-zoom-animated { transition: transform 180ms ease-out; }
+}
+.reader-zoom {
+  position: fixed;
+  z-index: 5;
+  right: calc(var(--safe-right) + 12px);
+  top: 50%;
+  transform: translateY(-50%);
+  display: grid;
+  gap: 6px;
+}
+.reader-zoom[data-zoomed="false"]:not(:focus-within) {
+  opacity: 0;
+  pointer-events: none;
+}
+.reader-zoom button {
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border-radius: 50%;
+  background: rgb(0 0 0 / 72%);
+  border: 1px solid rgb(255 255 255 / 20%);
+  color: white;
+  font-weight: 600;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.reader-zoom button:focus-visible { outline: 2px solid #69b1ff; }

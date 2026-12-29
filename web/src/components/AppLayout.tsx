@@ -1,4 +1,4 @@
-import { AuditOutlined, BookOutlined, DownOutlined, HistoryOutlined, ImportOutlined, InfoCircleOutlined, KeyOutlined, LogoutOutlined, TagOutlined, UserOutlined, WifiOutlined } from '@ant-design/icons'
+import { AuditOutlined, BookOutlined, DownOutlined, HistoryOutlined, ImportOutlined, InfoCircleOutlined, KeyOutlined, LogoutOutlined, ReadOutlined, TagOutlined, UserOutlined, WifiOutlined } from '@ant-design/icons'
 import type { MenuProps } from 'antd'
 import { Button, Dropdown, Grid, Layout, Menu } from 'antd'
 import { useState } from 'react'
@@ -7,6 +7,8 @@ import { Outlet, useLocation, useNavigate } from 'react-router-dom'
 import ChangePasswordModal from './ChangePasswordModal'
 import AboutModal from './AboutModal'
 import OpdsInfoModal from './OpdsInfoModal'
+import { ReaderSettings } from './reader/ReaderSettings'
+import { useReaderPreferences } from '../hooks/useReaderPreferences'
 import { logout } from '../api/auth'
 import { FavoritesProvider } from '../favorites/FavoritesProvider'
 import { clearSession, getRole, getUsername, getUuid } from '../utils/token'
@@ -24,6 +26,8 @@ export default function AppLayout() {
   const [changePwOpen, setChangePwOpen] = useState(false)
   const [opdsOpen, setOpdsOpen] = useState(false)
   const [aboutOpen, setAboutOpen] = useState(false)
+  const [readerSettingsOpen, setReaderSettingsOpen] = useState(false)
+  const { preferences, update } = useReaderPreferences()
 
   const selectedKey = location.pathname.startsWith('/recent') ? 'recent'
     : location.pathname.startsWith('/mangas') ? 'mangas'
@@ -46,6 +50,7 @@ export default function AppLayout() {
   ]
 
   const userMenuItems: MenuProps['items'] = [
+    { key: 'reader', icon: <ReadOutlined />, label: t('reader.settings'), onClick: () => setReaderSettingsOpen(true) },
     { key: 'change-password', icon: <KeyOutlined />, label: t('user.changePassword'), onClick: () => setChangePwOpen(true) },
     ...(isAdmin ? [
       { type: 'divider' as const },
@@ -140,6 +145,10 @@ export default function AppLayout() {
       )}
 
       <OpdsInfoModal open={opdsOpen} onClose={() => setOpdsOpen(false)} />
+      <ReaderSettings
+        open={readerSettingsOpen} onClose={() => setReaderSettingsOpen(false)}
+        mode={preferences.defaultMode} preferences={preferences} onChange={update}
+      />
       <AboutModal open={aboutOpen} onClose={() => setAboutOpen(false)} />
 
       {uuid && (

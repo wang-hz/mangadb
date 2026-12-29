@@ -1,12 +1,13 @@
 import {
   CheckOutlined, ColumnHeightOutlined, ColumnWidthOutlined, SwapOutlined,
 } from '@ant-design/icons'
-import { Drawer, Switch } from 'antd'
+import { Switch } from 'antd'
 import { useTranslation } from 'react-i18next'
 import {
   modePatch, PAGE_ANIMATIONS, PAGE_ANIMATION_DURATIONS, READING_OPTIONS, type ReaderMode, type ReaderPreferences,
 } from '../../utils/readerLayout'
 import { TurnPreview } from './TurnPreview'
+import { ReaderSheet } from './ReaderSheet'
 
 const icons = {
   horizontalPages: <ColumnWidthOutlined />,
@@ -20,10 +21,11 @@ interface ReaderSettingsProps {
   onClose: () => void
   mode: ReaderMode
   preferences: ReaderPreferences
+  wakeLockUnavailable?: boolean
   onChange: (patch: Partial<ReaderPreferences>) => void
 }
 
-export function ReaderSettings({ open, onClose, mode, preferences, onChange }: ReaderSettingsProps) {
+export function ReaderSettings({ open, onClose, mode, preferences, onChange, wakeLockUnavailable }: ReaderSettingsProps) {
   const { t } = useTranslation()
   const paged = mode === 'paged'
   const axis = paged ? preferences.pagedAxis : preferences.scrollAxis
@@ -53,14 +55,8 @@ export function ReaderSettings({ open, onClose, mode, preferences, onChange }: R
   }
 
   return (
-    <Drawer
-      title={t('reader.settings')}
-      open={open}
-      onClose={onClose}
-      width={388}
-      rootClassName="reader-settings"
-      styles={{ body: { padding: 20 }, header: { padding: '16px 20px' } }}
-    >
+    <ReaderSheet title={t('reader.settings')} open={open} onClose={onClose}>
+      <p className="reader-local">{t('reader.local')}</p>
       <fieldset className="reader-field">
         <legend>{t('reader.mode')}</legend>
         <div className="reader-modes">
@@ -85,6 +81,7 @@ export function ReaderSettings({ open, onClose, mode, preferences, onChange }: R
       {showDirection && choices(direction, axis === 'vertical' ? 'pairOrder' : 'direction', [
         ['ltr', 'ltr'], ['rtl', 'rtl'],
       ])}
+      <h3 className="reader-group">{t('reader.display')}</h3>
       {paged ? (
         <>
           {choices('pagedLayout', 'layout', [['single', 'single'], ['double', 'double'], ['auto', 'auto']])}
@@ -111,7 +108,19 @@ export function ReaderSettings({ open, onClose, mode, preferences, onChange }: R
           {choices('scrollGap', 'gap', [[0, 'none'], [8, 'small'], [16, 'large']])}
         </>
       )}
-      <p className="reader-local">{t('reader.local')}</p>
-    </Drawer>
+      <h3 className="reader-group">{t('reader.interaction')}</h3>
+      {choices('controlsAutoHideMs', 'autoHide', [[3000, 'after3'], [5000, 'after5'], [null, 'never']])}
+      {choices('doubleTapZoomScale', 'doubleTap', [[null, 'off'], [2, 'zoom2'], [3, 'zoom3']])}
+      <label className="reader-switch">
+        <span>
+          {t('reader.keepAwake')}
+          <small>{t(!navigator.wakeLock || wakeLockUnavailable ? 'reader.wakeUnavailable' : 'reader.wakeHelp')}</small>
+        </span>
+        <Switch
+          aria-label={t('reader.keepAwake')} checked={preferences.keepAwake} disabled={!navigator.wakeLock}
+          onChange={keepAwake => onChange({ keepAwake })}
+        />
+      </label>
+    </ReaderSheet>
   )
 }
