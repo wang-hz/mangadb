@@ -74,11 +74,10 @@ export default function TagMangaListPage() {
       .then(tg => {
         if (stale) return
         setTag(tg)
-        form.setFieldsValue({ name: tg.name, type: tg.tagType.name })
       })
       .catch(() => { if (!stale) message.error(t('tagDetail.loadTagError')) })
     return () => { stale = true }
-  }, [uuid, form])
+  }, [uuid])
 
   useEffect(() => {
     if (!batchTagModalOpen) return
@@ -95,7 +94,6 @@ export default function TagMangaListPage() {
     try {
       const updated = await api.updateTag(uuid, values)
       setTag(updated)
-      form.setFieldsValue({ name: updated.name, type: updated.tagType.name })
       setEditing(false)
       message.success(t('tagDetail.updateSuccess'))
     } catch (err: unknown) {
@@ -176,27 +174,32 @@ export default function TagMangaListPage() {
       <DetailActions
         backTo={backTo} canEdit={isAdmin && !!tag && tag.uuid === uuid}
         editing={editing} saving={saving} deleting={deleting}
-        onEdit={() => setEditing(true)}
-        onCancel={() => {
-          if (tag) form.setFieldsValue({ name: tag.name, type: tag.tagType.name })
-          setEditing(false)
+        onEdit={() => {
+          if (!tag) return
+          form.setFieldsValue({ name: tag.name, type: tag.tagType.name })
+          setEditing(true)
         }}
+        onCancel={() => setEditing(false)}
         onSave={handleSave}
       >
         {tag && tag.uuid === uuid && <FavoriteButton kind="tag" uuid={tag.uuid} showLabel={!isMobile} />}
       </DetailActions>
 
-      <Form form={form} disabled={!editing || saving || deleting}>
+      <Form form={form} disabled={saving || deleting}>
         <Descriptions bordered size="small" column={isMobile ? 1 : 2}>
           <Descriptions.Item label={t('tag.name')}>
-            <Form.Item name="name" noStyle rules={[{ required: true, message: t('tagDetail.tagNameRequired') }]}>
-              <Input style={{ width: '100%' }} />
-            </Form.Item>
+            {editing ? (
+              <Form.Item name="name" noStyle rules={[{ required: true, message: t('tagDetail.tagNameRequired') }]}>
+                <Input style={{ width: '100%' }} />
+              </Form.Item>
+            ) : tag?.name ?? '—'}
           </Descriptions.Item>
           <Descriptions.Item label={t('tag.type')}>
-            <Form.Item name="type" noStyle rules={[{ required: true, message: t('tagDetail.tagTypeRequired') }]}>
-              <Select style={{ width: '100%' }} options={tagTypes.map(tt => ({ value: tt.name, label: tt.name }))} />
-            </Form.Item>
+            {editing ? (
+              <Form.Item name="type" noStyle rules={[{ required: true, message: t('tagDetail.tagTypeRequired') }]}>
+                <Select style={{ width: '100%' }} options={tagTypes.map(tt => ({ value: tt.name, label: tt.name }))} />
+              </Form.Item>
+            ) : tag?.tagType.name ?? '—'}
           </Descriptions.Item>
           <Descriptions.Item label={t('common.createAt')}>{tag ? formatDateTime(tag.createAt) : '-'}</Descriptions.Item>
           <Descriptions.Item label={t('common.updateAt')}>{tag ? formatDateTime(tag.updateAt) : '-'}</Descriptions.Item>

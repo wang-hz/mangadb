@@ -111,7 +111,7 @@ export default function MangaDetailPage() {
       <DetailActions
         backTo={backTo} canEdit={isAdmin} editing={editing} saving={saving}
         onEdit={startEditing}
-        onCancel={() => { form.resetFields(); setEditing(false) }}
+        onCancel={() => setEditing(false)}
         onSave={handleSave}
       />
 
@@ -144,29 +144,39 @@ export default function MangaDetailPage() {
         </div>
         <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 16 }}>
           <Descriptions bordered column={isMobile ? 1 : 2} size="small">
+            {!editing && (
+              <>
+                <Descriptions.Item label={t('manga.fullname')} span="filled">{manga.fullname}</Descriptions.Item>
+                <Descriptions.Item label={t('manga.displayTitle')} span="filled">{manga.displayTitle}</Descriptions.Item>
+                <Descriptions.Item label={t('manga.originalTitle')} span="filled">{manga.originalTitle}</Descriptions.Item>
+                <Descriptions.Item label={t('manga.publishDate')} span="filled">{manga.publishDate?.slice(0, 10) || '—'}</Descriptions.Item>
+              </>
+            )}
             <Descriptions.Item label={t('common.createAt')}>{formatDateTime(manga.createAt)}</Descriptions.Item>
             <Descriptions.Item label={t('common.updateAt')}>{formatDateTime(manga.updateAt)}</Descriptions.Item>
           </Descriptions>
-          <Form
-            form={form} layout="vertical" disabled={!editing || saving}
-            initialValues={{
-              fullname: manga.fullname, displayTitle: manga.displayTitle, originalTitle: manga.originalTitle,
-              publishDate: manga.publishDate ? dayjs(manga.publishDate.slice(0, 10)) : null,
-            }}
-          >
-            <Form.Item label={t('manga.fullname')} name="fullname" rules={[{ required: true }]}>
-              <Input />
-            </Form.Item>
-            <Form.Item label={t('manga.displayTitle')} name="displayTitle" rules={[{ required: true }]}>
-              <Input />
-            </Form.Item>
-            <Form.Item label={t('manga.originalTitle')} name="originalTitle" rules={[{ required: true }]}>
-              <Input />
-            </Form.Item>
-            <Form.Item label={t('manga.publishDate')} name="publishDate" style={{ marginBottom: 0 }}>
-              <DatePicker style={{ width: '100%' }} />
-            </Form.Item>
-          </Form>
+          {editing && (
+            <Form
+              form={form} layout="vertical" clearOnDestroy disabled={saving}
+              initialValues={{
+                fullname: manga.fullname, displayTitle: manga.displayTitle, originalTitle: manga.originalTitle,
+                publishDate: manga.publishDate ? dayjs(manga.publishDate.slice(0, 10)) : null,
+              }}
+            >
+              <Form.Item label={t('manga.fullname')} name="fullname" rules={[{ required: true }]}>
+                <Input />
+              </Form.Item>
+              <Form.Item label={t('manga.displayTitle')} name="displayTitle" rules={[{ required: true }]}>
+                <Input />
+              </Form.Item>
+              <Form.Item label={t('manga.originalTitle')} name="originalTitle" rules={[{ required: true }]}>
+                <Input />
+              </Form.Item>
+              <Form.Item label={t('manga.publishDate')} name="publishDate" style={{ marginBottom: 0 }}>
+                <DatePicker style={{ width: '100%' }} />
+              </Form.Item>
+            </Form>
+          )}
           <div>
             <div style={{ marginBottom: 8, fontSize: 14, color: 'rgba(0,0,0,0.88)' }}>{t('manga.tags')}</div>
             {editing ? (
