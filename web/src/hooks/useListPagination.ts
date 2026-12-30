@@ -11,13 +11,13 @@ export function useListPagination(
   const compact = useCompactLayout()
   return {
     current, pageSize, total, onChange,
+    className: 'list-pagination',
+    size: 'default',
     align: compact ? 'start' : 'end',
     showSizeChanger: compact || showSizeChanger,
     ...(compact ? {
-      className: 'compact-pagination',
       simple: { readOnly: true },
       hideOnSinglePage: total === 0,
-      size: 'default',
     } : {
       showTotal: count => t('common.total', { count }),
     }),

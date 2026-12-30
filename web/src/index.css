@@ -192,17 +192,29 @@ body .ant-message {
   }
 }
 
-/* Ant Design otherwise hides the size selector on narrow screens. */
-.ant-pagination.compact-pagination {
+/* The surrounding layout already spaces the table from adjacent sections. */
+.ant-table-wrapper .list-pagination.ant-table-pagination:first-child {
+  margin-block-start: 0;
+}
+.ant-table-wrapper .list-pagination.ant-table-pagination:last-child {
+  margin-block-end: 0;
+}
+.ant-pagination.list-pagination {
   align-items: center;
-  justify-content: flex-start;
+  gap: 8px;
   font-variant-numeric: tabular-nums;
 }
-.ant-pagination.compact-pagination .ant-pagination-options {
-  display: block;
-  margin-inline-start: auto;
+.app-layout .ant-pagination.list-pagination > li {
+  margin-inline: 0;
 }
-.ant-pagination.compact-pagination .ant-pagination-slash {
+.ant-pagination.list-pagination::after {
+  display: none;
+}
+/* Ant Design otherwise hides the size selector on narrow screens. */
+.ant-pagination.list-pagination .ant-pagination-options {
+  display: block;
+}
+.ant-pagination.list-pagination .ant-pagination-slash {
   margin-inline: 3px;
 }
 
