@@ -9,6 +9,7 @@ import { useLocation, useNavigate, useParams } from 'react-router-dom'
 import { api } from '../api'
 import DetailActions from '../components/DetailActions'
 import FavoriteButton from '../components/FavoriteButton'
+import { standalone } from '../hooks/useCompactLayout'
 import type { Manga, Tag as TagData } from '../types'
 import { formatDateTime } from '../utils/date'
 import { getRole } from '../utils/token'
@@ -105,6 +106,7 @@ export default function MangaDetailPage() {
   if (!manga) return <div>{t('manga.notFound')}</div>
 
   const coverIndex = manga.cover ?? 0
+  const stackDetails = !editing && (standalone || isMobile)
 
   return (
     <div className="detail-page">
@@ -143,12 +145,15 @@ export default function MangaDetailPage() {
           )}
         </div>
         <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 16 }}>
-          <Descriptions bordered column={isMobile ? 1 : 2} size="small">
+          <Descriptions
+            bordered size="small" column={isMobile || stackDetails ? 1 : 2}
+            layout={stackDetails ? 'vertical' : 'horizontal'}
+          >
             {!editing && (
               <>
-                <Descriptions.Item label={t('manga.fullname')} span="filled">{manga.fullname}</Descriptions.Item>
                 <Descriptions.Item label={t('manga.displayTitle')} span="filled">{manga.displayTitle}</Descriptions.Item>
                 <Descriptions.Item label={t('manga.originalTitle')} span="filled">{manga.originalTitle}</Descriptions.Item>
+                <Descriptions.Item label={t('manga.fullname')} span="filled">{manga.fullname}</Descriptions.Item>
                 <Descriptions.Item label={t('manga.publishDate')} span="filled">{manga.publishDate?.slice(0, 10) || '—'}</Descriptions.Item>
               </>
             )}
@@ -163,13 +168,13 @@ export default function MangaDetailPage() {
                 publishDate: manga.publishDate ? dayjs(manga.publishDate.slice(0, 10)) : null,
               }}
             >
-              <Form.Item label={t('manga.fullname')} name="fullname" rules={[{ required: true }]}>
-                <Input />
-              </Form.Item>
               <Form.Item label={t('manga.displayTitle')} name="displayTitle" rules={[{ required: true }]}>
                 <Input />
               </Form.Item>
               <Form.Item label={t('manga.originalTitle')} name="originalTitle" rules={[{ required: true }]}>
+                <Input />
+              </Form.Item>
+              <Form.Item label={t('manga.fullname')} name="fullname" rules={[{ required: true }]}>
                 <Input />
               </Form.Item>
               <Form.Item label={t('manga.publishDate')} name="publishDate" style={{ marginBottom: 0 }}>
