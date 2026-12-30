@@ -8,7 +8,6 @@ const zhTW = {
   'progress.markCompleted': '標記已完成',
   'progress.restart': '重新閱讀',
   'progress.markUnread': '標記未讀',
-  'progress.removeHistory': '移出歷史記錄',
   'progress.pending': '等待同步',
   'progress.noHistory': '暫無閱讀紀錄',
   'progress.storageError': '無法儲存或讀取本機閱讀進度，請重試',

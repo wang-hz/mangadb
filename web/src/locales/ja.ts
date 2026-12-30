@@ -8,7 +8,6 @@ const ja = {
   'progress.markCompleted': '読了にする',
   'progress.restart': '読み直す',
   'progress.markUnread': '未読にする',
-  'progress.removeHistory': '履歴から非表示',
   'progress.pending': '同期待ち',
   'progress.noHistory': '読書履歴はありません',
   'progress.storageError': '読書位置を保存または読み込めません。再試行してください。',

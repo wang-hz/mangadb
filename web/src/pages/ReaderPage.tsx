@@ -49,7 +49,7 @@ export default function ReaderPage() {
     if (destination === 'detail') {
       if (state?.readerFrom === 'detail') navigate(-1)
       else navigate(`/mangas/${uuid}`, {
-        replace: true, state: state?.readerFrom === 'recent' ? { from: '/recent' } : null,
+        replace: true, state: state?.readerFrom === 'recent' ? { from: state.from ?? '/recent' } : null,
       })
     } else if (state?.readerFrom === 'detail' && state.hasList) navigate(-2)
     else if (state?.readerFrom === 'recent') navigate(-1)

@@ -8,7 +8,6 @@ const en = {
   'progress.markCompleted': 'Mark completed',
   'progress.restart': 'Read again',
   'progress.markUnread': 'Mark unread',
-  'progress.removeHistory': 'Remove from history',
   'progress.pending': 'Waiting to sync',
   'progress.noHistory': 'No reading history',
   'progress.storageError': 'Cannot save or load reading progress. Please retry.',

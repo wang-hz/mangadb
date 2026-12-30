@@ -1,7 +1,7 @@
 import { useCallback, useState } from 'react'
 import type { SetURLSearchParams } from 'react-router-dom'
 
-type PageSizeKey = 'mangaListPageSize' | 'tagListPageSize' | 'tagMangaListPageSize'
+type PageSizeKey = 'mangaListPageSize' | 'tagListPageSize' | 'tagMangaListPageSize' | 'recentReadingPageSize'
 
 function parsePageSize(value: string | null): number | undefined {
   if (value === null || !/^\d+$/.test(value)) return undefined

@@ -248,6 +248,14 @@ body .ant-message {
   background: var(--page-bg);
 }
 
+.recent-entry {
+  display: flex;
+  gap: 16px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid #f0f0f0;
+  overflow-wrap: anywhere;
+}
+
 .detail-page {
   display: flex;
   flex-direction: column;

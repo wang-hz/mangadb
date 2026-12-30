@@ -8,7 +8,6 @@ const zh = {
   'progress.markCompleted': '标记已完成',
   'progress.restart': '重新阅读',
   'progress.markUnread': '标记未读',
-  'progress.removeHistory': '移出历史记录',
   'progress.pending': '等待同步',
   'progress.noHistory': '暂无阅读记录',
   'progress.storageError': '无法保存或读取本机阅读进度，请重试',
