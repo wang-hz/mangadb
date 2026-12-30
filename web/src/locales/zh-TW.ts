@@ -32,8 +32,11 @@ const zhTW = {
   'folder.duplicate': '已有同名收藏夾',
 
   'nav.manga': '漫畫',
+  'nav.settings': '設定',
+  'nav.history': '歷史記錄',
   'nav.tags': '標籤',
 
+  'user.language': '語言',
   'user.changePassword': '修改密碼',
   'user.userManagement': '使用者管理',
   'user.loginLogs': '登入記錄',

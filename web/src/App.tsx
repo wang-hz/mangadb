@@ -10,6 +10,7 @@ import MangaDetailPage from './pages/MangaDetailPage'
 import MangaPagesEditorPage from './pages/MangaPagesEditorPage'
 import MangaListPage from './pages/MangaListPage'
 import ReaderPage from './pages/ReaderPage'
+import SettingsPage from './pages/SettingsPage'
 import SetupPage from './pages/SetupPage'
 import TagListPage from './pages/TagListPage'
 import TagMangaListPage from './pages/TagMangaListPage'
@@ -30,6 +31,7 @@ export default function App() {
         <Route path="/mangas/:uuid/read" element={<RequireAuth><ReaderPage /></RequireAuth>} />
         <Route path="/" element={<RequireAuth><AppLayout /></RequireAuth>}>
           <Route index element={<Navigate to="/mangas" replace />} />
+          <Route path="settings" element={<SettingsPage />} />
           <Route path="recent" element={<RecentReadingPage />} />
           <Route path="mangas" element={<MangaListPage />} />
           <Route path="mangas/:uuid" element={<MangaDetailPage />} />

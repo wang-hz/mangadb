@@ -32,8 +32,11 @@ const zh = {
   'folder.duplicate': '已有同名收藏夹',
 
   'nav.manga': '漫画',
+  'nav.settings': '设置',
+  'nav.history': '历史记录',
   'nav.tags': '标签',
 
+  'user.language': '语言',
   'user.changePassword': '修改密码',
   'user.userManagement': '用户管理',
   'user.loginLogs': '登录日志',

@@ -32,8 +32,11 @@ const ja = {
   'folder.duplicate': '同じ名前のフォルダーがあります',
 
   'nav.manga': 'マンガ',
+  'nav.settings': '設定',
+  'nav.history': '読書履歴',
   'nav.tags': 'タグ',
 
+  'user.language': '言語',
   'user.changePassword': 'パスワード変更',
   'user.userManagement': 'ユーザー管理',
   'user.loginLogs': 'ログイン履歴',

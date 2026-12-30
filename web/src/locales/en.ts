@@ -32,8 +32,11 @@ const en = {
   'folder.duplicate': 'A folder with this name already exists',
 
   'nav.manga': 'Manga',
+  'nav.settings': 'Settings',
+  'nav.history': 'History',
   'nav.tags': 'Tags',
 
+  'user.language': 'Language',
   'user.changePassword': 'Change Password',
   'user.userManagement': 'User Management',
   'user.loginLogs': 'Login Logs',

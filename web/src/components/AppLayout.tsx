@@ -1,9 +1,11 @@
-import { AuditOutlined, BookOutlined, DownOutlined, HistoryOutlined, ImportOutlined, InfoCircleOutlined, KeyOutlined, LogoutOutlined, ReadOutlined, TagOutlined, UserOutlined, WifiOutlined } from '@ant-design/icons'
+import { AuditOutlined, BookOutlined, DownOutlined, HistoryOutlined, ImportOutlined, InfoCircleOutlined, KeyOutlined, LogoutOutlined, ReadOutlined, SettingOutlined, TagOutlined, UserOutlined, WifiOutlined } from '@ant-design/icons'
 import type { MenuProps } from 'antd'
-import { Button, Dropdown, Grid, Layout, Menu } from 'antd'
+import { Dropdown, Layout, Menu } from 'antd'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Outlet, useLocation, useNavigate } from 'react-router-dom'
+import { useCompactLayout } from '../hooks/useCompactLayout'
+import LanguageSelect from './LanguageSelect'
 import ChangePasswordModal from './ChangePasswordModal'
 import AboutModal from './AboutModal'
 import OpdsInfoModal from './OpdsInfoModal'
@@ -14,12 +16,11 @@ import { FavoritesProvider } from '../favorites/FavoritesProvider'
 import { clearSession, getRole, getUsername, getUuid } from '../utils/token'
 
 const { Header, Content } = Layout
-const { useBreakpoint } = Grid
 
 export default function AppLayout() {
   const navigate = useNavigate()
   const location = useLocation()
-  const { t, i18n } = useTranslation()
+  const { t } = useTranslation()
   const isAdmin = getRole() === 'admin'
   const username = getUsername()
   const uuid = getUuid()
@@ -32,7 +33,7 @@ export default function AppLayout() {
   const selectedKey = location.pathname.startsWith('/recent') ? 'recent'
     : location.pathname.startsWith('/mangas') ? 'mangas'
     : location.pathname.startsWith('/tags') ? 'tags'
-    : 'mangas'
+    : 'settings'
 
   async function handleLogout() {
     await logout()
@@ -40,14 +41,17 @@ export default function AppLayout() {
     navigate('/login', { replace: true })
   }
 
-  const screens = useBreakpoint()
-  const isMobile = screens.md === false
+  const compact = useCompactLayout()
 
   const navItems = [
     { key: 'mangas', icon: <BookOutlined />, label: t('nav.manga'), onClick: () => navigate('/mangas') },
     { key: 'tags', icon: <TagOutlined />, label: t('nav.tags'), onClick: () => navigate('/tags') },
-    { key: 'recent', icon: <HistoryOutlined />, label: t('progress.history'), onClick: () => navigate('/recent') },
+    { key: 'recent', icon: <HistoryOutlined />, label: t(compact ? 'nav.history' : 'progress.history'), onClick: () => navigate('/recent') },
   ]
+
+  if (compact) {
+    navItems.push({ key: 'settings', icon: <SettingOutlined />, label: t('nav.settings'), onClick: () => navigate('/settings') })
+  }
 
   const userMenuItems: MenuProps['items'] = [
     { key: 'reader', icon: <ReadOutlined />, label: t('reader.settings'), onClick: () => setReaderSettingsOpen(true) },
@@ -66,13 +70,13 @@ export default function AppLayout() {
   ]
 
   return (
-    <Layout className={isMobile ? 'app-layout mobile' : 'app-layout'}>
-      <Header>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10, whiteSpace: 'nowrap' }}>
-          <img src="/favicon.svg" style={{ width: 30, height: 30, flexShrink: 0 }} />
-          <div style={{ color: 'white', fontWeight: 700, fontSize: 17 }}>MangaDB</div>
-        </div>
-        {!isMobile && (
+    <Layout className={compact ? 'app-layout mobile' : 'app-layout'}>
+      {!compact && (
+        <Header>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10, whiteSpace: 'nowrap' }}>
+            <img src="/favicon.svg" alt="" style={{ width: 30, height: 30, flexShrink: 0 }} />
+            <div style={{ color: 'white', fontWeight: 700, fontSize: 17 }}>MangaDB</div>
+          </div>
           <Menu
             theme="dark"
             mode="horizontal"
@@ -80,68 +84,34 @@ export default function AppLayout() {
             style={{ flex: 1, minWidth: 0, borderBottom: 'none' }}
             items={navItems}
           />
-        )}
-        <div style={{ flex: isMobile ? 1 : 0 }} />
-        <Dropdown
-          menu={{
-            items: [
-              { key: 'zh', label: '简体中文' },
-              { key: 'zh-TW', label: '繁體中文' },
-              { key: 'ja', label: '日本語' },
-              { key: 'en', label: 'English' },
-            ],
-            selectedKeys: [
-              i18n.language === 'zh-TW' ? 'zh-TW'
-              : i18n.language.startsWith('ja') ? 'ja'
-              : i18n.language.startsWith('en') ? 'en'
-              : 'zh'
-            ],
-            onClick: ({ key }) => i18n.changeLanguage(key),
-          }}
-          placement="bottomRight"
-        >
-          <Button type="text" size="small" style={{ color: 'rgba(255,255,255,0.65)', flexShrink: 0 }}>
-            {i18n.language === 'zh-TW' ? '繁中'
-              : i18n.language.startsWith('ja') ? '日本語'
-              : i18n.language.startsWith('en') ? 'EN'
-              : '简中'}
-          </Button>
-        </Dropdown>
-        <Dropdown menu={{ items: userMenuItems }} placement="bottomRight">
-          <span style={{ color: 'rgba(255,255,255,0.85)', cursor: 'pointer', whiteSpace: 'nowrap' }}>
-            <UserOutlined style={{ marginRight: isMobile ? 0 : 6 }} />
-            {!isMobile && username}
-            {!isMobile && <DownOutlined style={{ marginLeft: 6, fontSize: 11 }} />}
-          </span>
-        </Dropdown>
-      </Header>
+          <LanguageSelect inHeader />
+          <Dropdown menu={{ items: userMenuItems }} placement="bottomRight">
+            <span style={{ color: 'rgba(255,255,255,0.85)', cursor: 'pointer', whiteSpace: 'nowrap' }}>
+              <UserOutlined style={{ marginRight: 6 }} />
+              {username}
+              <DownOutlined style={{ marginLeft: 6, fontSize: 11 }} />
+            </span>
+          </Dropdown>
+        </Header>
+      )}
       <Content>
-        {uuid && <FavoritesProvider key={uuid} userUuid={uuid}><Outlet /></FavoritesProvider>}
+        {uuid && <FavoritesProvider key={uuid} userUuid={uuid}><Outlet context={userMenuItems} /></FavoritesProvider>}
       </Content>
 
-      {isMobile && (
-        <div className="app-bottom-nav">
+      {compact && (
+        <nav className="app-bottom-nav">
           {navItems.map(item => (
-            <div
+            <button
+              type="button"
               key={item.key}
               onClick={item.onClick}
-              style={{
-                flex: 1,
-                display: 'flex',
-                flexDirection: 'column',
-                alignItems: 'center',
-                justifyContent: 'center',
-                gap: 2,
-                cursor: 'pointer',
-                color: selectedKey === item.key ? '#1677ff' : 'rgba(255,255,255,0.55)',
-                fontSize: 22,
-              }}
+              aria-current={selectedKey === item.key ? 'page' : undefined}
             >
               {item.icon}
-              <span style={{ fontSize: 12 }}>{item.label}</span>
-            </div>
+              <span>{item.label}</span>
+            </button>
           ))}
-        </div>
+        </nav>
       )}
 
       <OpdsInfoModal open={opdsOpen} onClose={() => setOpdsOpen(false)} />

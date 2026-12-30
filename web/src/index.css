@@ -33,9 +33,8 @@
   padding-top: var(--safe-top);
 }
 .app-layout.mobile {
-  --header-gutter: 16px;
   --content-gutter: 12px;
-  --nav-height: 56px;
+  --nav-height: 50px;
 }
 .app-layout .ant-layout-header {
   display: flex;
@@ -57,11 +56,64 @@
   position: fixed;
   inset: auto 0 0;
   display: flex;
+  box-sizing: border-box;
   height: calc(var(--nav-height) + var(--safe-bottom));
   padding: 0 var(--safe-right) var(--safe-bottom) var(--safe-left);
   background: var(--header-bg);
   border-top: 1px solid rgba(255, 255, 255, 0.1);
-  z-index: 1000;
+  z-index: 90;
+}
+.app-bottom-nav button {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 5px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.72);
+  font-size: 12px;
+  line-height: 1;
+  cursor: pointer;
+}
+.app-bottom-nav .anticon {
+  font-size: 20px;
+}
+.app-bottom-nav button[aria-current] {
+  color: #69b1ff;
+}
+
+.settings-page {
+  max-width: 600px;
+  margin: 0 auto;
+}
+.settings-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 8px 4px 16px;
+}
+.settings-row h3 {
+  flex-shrink: 0;
+}
+.settings-panel {
+  border: 1px solid #f0f0f0;
+  border-radius: 12px;
+  overflow: hidden;
+}
+.settings-panel .settings-row {
+  padding: 12px 20px;
+  border-bottom: 1px solid #f0f0f0;
+}
+.settings-panel .ant-menu.ant-menu-root {
+  border-inline-end: none;
+}
+.settings-panel .ant-menu .ant-menu-item {
+  height: 44px;
+  line-height: 44px;
 }
 
 .auth-page {

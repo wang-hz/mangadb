@@ -16,6 +16,7 @@ export function useListPagination(
     ...(compact ? {
       className: 'compact-pagination',
       simple: { readOnly: true },
+      hideOnSinglePage: total === 0,
       size: 'default',
     } : {
       showTotal: count => t('common.total', { count }),

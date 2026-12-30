@@ -5,5 +5,5 @@ export const standalone = window.matchMedia('(display-mode: standalone)').matche
 
 export function useCompactLayout() {
   const screens = Grid.useBreakpoint()
-  return standalone || screens.md === false
+  return standalone || !(screens.md ?? window.matchMedia('(min-width: 768px)').matches)
 }
