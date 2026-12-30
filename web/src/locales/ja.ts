@@ -45,7 +45,6 @@ const ja = {
   'common.edit': '編集',
   'common.save': '保存',
   'common.cancel': 'キャンセル',
-  'common.search': '検索',
   'common.add': '追加',
   'common.delete': '削除',
   'common.back': '戻る',
@@ -235,7 +234,6 @@ const ja = {
   'tagDetail.loadTagError': 'タグの読み込みに失敗しました',
   'tagDetail.loadTagsError': 'タグ一覧の読み込みに失敗しました',
 
-  'adminUsers.title': 'ユーザー管理',
   'adminUsers.addAccount': 'アカウント追加',
   'adminUsers.createTitle': 'アカウント追加',
   'adminUsers.admin': '管理者',
@@ -244,14 +242,13 @@ const ja = {
   'adminUsers.deleteError': '削除に失敗しました',
   'adminUsers.createError': '作成に失敗しました。ユーザー名が既に存在する可能性があります。',
 
-  'loginLogs.title': 'ログイン履歴',
+  'loginLogs.loadError': 'ログイン履歴の読み込みに失敗しました',
   'loginLogs.time': '日時',
   'loginLogs.result': '結果',
   'loginLogs.success': '成功',
   'loginLogs.failed': '失敗',
   'loginLogs.resultPlaceholder': '結果',
 
-  'import.title': 'マンガインポート',
   'import.addZip': 'ZIPを追加',
   'import.addFolder': 'フォルダを追加',
   'import.clearDone': '完了済みをクリア ({{count}})',

@@ -45,7 +45,6 @@ const zh = {
   'common.edit': '编辑',
   'common.save': '保存',
   'common.cancel': '取消',
-  'common.search': '搜索',
   'common.add': '添加',
   'common.delete': '删除',
   'common.back': '返回',
@@ -235,7 +234,6 @@ const zh = {
   'tagDetail.loadTagError': '加载标签信息失败',
   'tagDetail.loadTagsError': '加载标签失败',
 
-  'adminUsers.title': '用户管理',
   'adminUsers.addAccount': '添加账号',
   'adminUsers.createTitle': '添加账号',
   'adminUsers.admin': '管理员',
@@ -244,14 +242,13 @@ const zh = {
   'adminUsers.deleteError': '删除失败',
   'adminUsers.createError': '创建失败，用户名可能已存在',
 
-  'loginLogs.title': '登录日志',
+  'loginLogs.loadError': '加载登录日志失败',
   'loginLogs.time': '时间',
   'loginLogs.result': '结果',
   'loginLogs.success': '成功',
   'loginLogs.failed': '失败',
   'loginLogs.resultPlaceholder': '登录结果',
 
-  'import.title': '漫画导入',
   'import.addZip': '添加压缩包',
   'import.addFolder': '添加文件夹',
   'import.clearDone': '清除已完成 ({{count}})',

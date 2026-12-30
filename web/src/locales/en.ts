@@ -45,7 +45,6 @@ const en = {
   'common.edit': 'Edit',
   'common.save': 'Save',
   'common.cancel': 'Cancel',
-  'common.search': 'Search',
   'common.add': 'Add',
   'common.delete': 'Delete',
   'common.back': 'Back',
@@ -235,7 +234,6 @@ const en = {
   'tagDetail.loadTagError': 'Failed to load tag',
   'tagDetail.loadTagsError': 'Failed to load tags',
 
-  'adminUsers.title': 'User Management',
   'adminUsers.addAccount': 'Add Account',
   'adminUsers.createTitle': 'Add Account',
   'adminUsers.admin': 'Admin',
@@ -244,14 +242,13 @@ const en = {
   'adminUsers.deleteError': 'Failed to delete',
   'adminUsers.createError': 'Failed to create. Username may already exist.',
 
-  'loginLogs.title': 'Login Logs',
+  'loginLogs.loadError': 'Failed to load login logs',
   'loginLogs.time': 'Time',
   'loginLogs.result': 'Result',
   'loginLogs.success': 'Success',
   'loginLogs.failed': 'Failed',
   'loginLogs.resultPlaceholder': 'Result',
 
-  'import.title': 'Import Manga',
   'import.addZip': 'Add ZIP',
   'import.addFolder': 'Add Folder',
   'import.clearDone': 'Clear done ({{count}})',

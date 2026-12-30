@@ -1,87 +1,103 @@
-import { CheckCircleOutlined, CloseCircleOutlined, SearchOutlined } from '@ant-design/icons'
-import { Button, Input, Select, Space, Table, Tag } from 'antd'
+import { CheckCircleOutlined, CloseCircleOutlined, DownOutlined, SearchOutlined } from '@ant-design/icons'
+import { Input, Select, Table, Tag } from 'antd'
 import type { ColumnsType } from 'antd/es/table'
-import { useEffect, useMemo, useState } from 'react'
+import { useState, type Key } from 'react'
 import { useTranslation } from 'react-i18next'
 import { getLoginLogs } from '../api/auth'
 import SettingsActions from '../components/SettingsActions'
+import { useCompactLayout } from '../hooks/useCompactLayout'
 import { useListPagination } from '../hooks/useListPagination'
+import { usePagedData } from '../hooks/usePagedData'
 import type { LoginLog } from '../types'
 import { formatDateTime } from '../utils/date'
 
 export default function AdminLoginLogsPage() {
   const { t } = useTranslation()
-  const [logs, setLogs] = useState<LoginLog[]>([])
-  const [total, setTotal] = useState(0)
+  const compact = useCompactLayout()
   const [page, setPage] = useState(1)
   const [pageSize, setPageSize] = useState(20)
-  const [loading, setLoading] = useState(false)
   const [usernameInput, setUsernameInput] = useState('')
   const [usernameFilter, setUsernameFilter] = useState('')
   const [successFilter, setSuccessFilter] = useState<boolean | undefined>(undefined)
+  const [expanded, setExpanded] = useState<readonly Key[]>([])
 
-  async function load(p: number, username: string, success: boolean | undefined) {
-    setLoading(true)
-    try {
-      const result = await getLoginLogs({ page: p, limit: pageSize, username: username || undefined, success })
-      setLogs(result.items)
-      setTotal(result.total)
-    } finally {
-      setLoading(false)
-    }
+  const { items: logs, total, loading } = usePagedData(
+    () => getLoginLogs({ page, limit: pageSize, username: usernameFilter || undefined, success: successFilter }),
+    [page, pageSize, usernameFilter, successFilter],
+    t('loginLogs.loadError'),
+  )
+
+  function changePage(next: number) {
+    setExpanded([])
+    setPage(next)
   }
 
-  useEffect(() => { load(page, usernameFilter, successFilter) }, [page, pageSize, usernameFilter, successFilter])
-
-  function handleSearch() { setUsernameFilter(usernameInput.trim()); setPage(1) }
-  function handleSuccessChange(val: boolean | undefined) { setSuccessFilter(val); setPage(1) }
+  function search(username: string) {
+    setUsernameFilter(username.trim())
+    changePage(1)
+  }
 
   const pagination = useListPagination(page, pageSize, total, (next, size) => {
-    setPage(size === pageSize ? next : 1)
+    changePage(size === pageSize ? next : 1)
     setPageSize(size)
   }, false)
 
-  const columns: ColumnsType<LoginLog> = useMemo(() => [
-    { title: t('loginLogs.time'), dataIndex: 'createdAt', width: 200, render: formatDateTime },
-    { title: t('common.username'), dataIndex: 'username', width: 140 },
+  const columns: ColumnsType<LoginLog> = [
+    { title: t('loginLogs.time'), dataIndex: 'createdAt', width: compact ? 102 : 200, render: formatDateTime },
+    { title: t('common.username'), dataIndex: 'username', width: compact ? undefined : 140, ellipsis: true },
     {
       title: t('loginLogs.result'),
       dataIndex: 'success',
-      width: 90,
-      render: (success: boolean) => success
-        ? <Tag icon={<CheckCircleOutlined />} color="success">{t('loginLogs.success')}</Tag>
-        : <Tag icon={<CloseCircleOutlined />} color="error">{t('loginLogs.failed')}</Tag>,
+      width: compact ? 106 : 100,
+      render: (success: boolean, record) => {
+        const result = success
+          ? <Tag icon={<CheckCircleOutlined />} color="success">{t('loginLogs.success')}</Tag>
+          : <Tag icon={<CloseCircleOutlined />} color="error">{t('loginLogs.failed')}</Tag>
+        if (!compact) return result
+        const open = expanded.includes(record.id)
+        return (
+          <button type="button" className="log-result" aria-expanded={open}>
+            {result}
+            <DownOutlined rotate={open ? 180 : 0} />
+          </button>
+        )
+      },
     },
-    { title: 'IP', dataIndex: 'ip', width: 140 },
-    { title: 'User-Agent', dataIndex: 'userAgent', ellipsis: true },
-  ], [t])
+  ]
+  if (!compact) {
+    columns.push(
+      { title: 'IP', dataIndex: 'ip', width: 160 },
+      { title: 'User-Agent', dataIndex: 'userAgent', ellipsis: true },
+    )
+  }
 
   return (
     <>
       <SettingsActions />
-
-      <Space style={{ marginBottom: 16 }} wrap>
+      <div className="log-filters">
         <Input
+          prefix={<SearchOutlined />}
           value={usernameInput}
-          onChange={e => setUsernameInput(e.target.value)}
+          onChange={event => {
+            setUsernameInput(event.target.value)
+            if (!event.target.value) search('')
+          }}
           placeholder={t('common.username')}
-          style={{ width: 180 }}
+          enterKeyHint="search"
           allowClear
-          onPressEnter={handleSearch}
-          onClear={() => { setUsernameInput(''); setUsernameFilter(''); setPage(1) }}
+          onPressEnter={() => search(usernameInput)}
         />
-        <Button icon={<SearchOutlined />} onClick={handleSearch}>{t('common.search')}</Button>
         <Select
           style={{ width: 120 }}
           placeholder={t('loginLogs.resultPlaceholder')}
           allowClear
-          onChange={(val: boolean | undefined) => handleSuccessChange(val)}
+          onChange={(val: boolean | undefined) => { setSuccessFilter(val); changePage(1) }}
           options={[
             { value: true, label: t('loginLogs.success') },
             { value: false, label: t('loginLogs.failed') },
           ]}
         />
-      </Space>
+      </div>
 
       <Table
         rowKey="id"
@@ -89,7 +105,23 @@ export default function AdminLoginLogsPage() {
         columns={columns}
         loading={loading}
         pagination={pagination}
-        scroll={{ x: 700 }}
+        size={compact ? 'small' : 'large'}
+        scroll={compact ? undefined : { x: 760 }}
+        onRow={compact ? () => ({ className: 'row-clickable', style: { cursor: 'pointer' } }) : undefined}
+        expandable={compact ? {
+          showExpandColumn: false,
+          expandRowByClick: true,
+          expandedRowKeys: expanded,
+          onExpandedRowsChange: setExpanded,
+          expandedRowRender: record => (
+            <dl className="log-details">
+              <dt>IP</dt>
+              <dd>{record.ip || '—'}</dd>
+              <dt>User-Agent</dt>
+              <dd>{record.userAgent || '—'}</dd>
+            </dl>
+          ),
+        } : undefined}
       />
     </>
   )

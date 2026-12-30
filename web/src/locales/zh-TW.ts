@@ -45,7 +45,6 @@ const zhTW = {
   'common.edit': '編輯',
   'common.save': '儲存',
   'common.cancel': '取消',
-  'common.search': '搜尋',
   'common.add': '新增',
   'common.delete': '刪除',
   'common.back': '返回',
@@ -235,7 +234,6 @@ const zhTW = {
   'tagDetail.loadTagError': '載入標籤資訊失敗',
   'tagDetail.loadTagsError': '載入標籤失敗',
 
-  'adminUsers.title': '使用者管理',
   'adminUsers.addAccount': '新增帳號',
   'adminUsers.createTitle': '新增帳號',
   'adminUsers.admin': '管理員',
@@ -244,14 +242,13 @@ const zhTW = {
   'adminUsers.deleteError': '刪除失敗',
   'adminUsers.createError': '建立失敗，使用者名稱可能已存在',
 
-  'loginLogs.title': '登入記錄',
+  'loginLogs.loadError': '載入登入紀錄失敗',
   'loginLogs.time': '時間',
   'loginLogs.result': '結果',
   'loginLogs.success': '成功',
   'loginLogs.failed': '失敗',
   'loginLogs.resultPlaceholder': '登入結果',
 
-  'import.title': '漫畫匯入',
   'import.addZip': '新增壓縮檔',
   'import.addFolder': '新增資料夾',
   'import.clearDone': '清除已完成 ({{count}})',

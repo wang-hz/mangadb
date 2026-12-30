@@ -298,3 +298,44 @@ body .ant-message {
 .app-layout.mobile .detail-actions .ant-btn:not(.ant-btn-icon-only) {
   padding-inline: 10px;
 }
+
+.log-filters {
+  display: flex;
+  gap: 8px;
+  max-width: 360px;
+  margin-bottom: 16px;
+}
+.log-filters .ant-input-affix-wrapper {
+  flex: 1;
+  min-width: 0;
+}
+.log-result {
+  display: inline-flex;
+  align-items: center;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #777;
+  cursor: pointer;
+  font-size: 11px;
+}
+.log-result .ant-tag {
+  margin-inline-end: 4px;
+  padding-inline: 4px;
+}
+.log-result .ant-tag .anticon + span {
+  margin-inline-start: 3px;
+}
+.log-details {
+  margin: 4px 0;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 8px 12px;
+}
+.log-details dt {
+  color: #666;
+}
+.log-details dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
