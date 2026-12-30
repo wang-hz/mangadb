@@ -1,4 +1,4 @@
-import { AppstoreOutlined, ArrowLeftOutlined, BarsOutlined, CalendarOutlined, DeleteOutlined, SearchOutlined, TagsOutlined } from '@ant-design/icons'
+import { AppstoreOutlined, BarsOutlined, CalendarOutlined, DeleteOutlined, SearchOutlined, TagsOutlined } from '@ant-design/icons'
 import { Button, DatePicker, Descriptions, Form, Grid, Input, message, Modal, Pagination, Popconfirm, Segmented, Select, Space, Table } from 'antd'
 import dayjs from 'dayjs'
 import type { TableColumnsType } from 'antd'
@@ -6,6 +6,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { api } from '../api'
+import DetailActions from '../components/DetailActions'
 import FavoriteButton from '../components/FavoriteButton'
 import MangaGrid from '../components/MangaGrid'
 import SortControl, { getListSort } from '../components/SortControl'
@@ -40,7 +41,7 @@ export default function TagMangaListPage() {
   const [tagTypes, setTagTypes] = useState<TagType[]>([])
 
   const [form] = Form.useForm()
-  const [isDirty, setIsDirty] = useState(false)
+  const [editing, setEditing] = useState(false)
   const [saving, setSaving] = useState(false)
   const [deleting, setDeleting] = useState(false)
 
@@ -58,16 +59,25 @@ export default function TagMangaListPage() {
   useEffect(() => { setSearchInput(search) }, [search])
 
   useEffect(() => {
+    if (!editing) return
     api.getTagTypes({ page: 1, limit: 100 })
       .then(res => setTagTypes(res.items))
       .catch(() => message.error(t('tag.loadTypeError')))
-  }, [])
+  }, [editing])
 
   useEffect(() => {
     if (!uuid) return
+    let stale = false
+    setEditing(false)
+    setTag(null)
     api.getTag(uuid)
-      .then(tg => { setTag(tg); form.setFieldsValue({ name: tg.name, type: tg.tagType.name }) })
-      .catch(() => message.error(t('tagDetail.loadTagError')))
+      .then(tg => {
+        if (stale) return
+        setTag(tg)
+        form.setFieldsValue({ name: tg.name, type: tg.tagType.name })
+      })
+      .catch(() => { if (!stale) message.error(t('tagDetail.loadTagError')) })
+    return () => { stale = true }
   }, [uuid, form])
 
   useEffect(() => {
@@ -78,7 +88,7 @@ export default function TagMangaListPage() {
   }, [batchTagSearch, batchTagModalOpen])
 
   const handleSave = async () => {
-    if (!uuid) return
+    if (!uuid || !editing || saving || deleting) return
     let values: { name: string; type: string }
     try { values = await form.validateFields() } catch { return }
     setSaving(true)
@@ -86,7 +96,7 @@ export default function TagMangaListPage() {
       const updated = await api.updateTag(uuid, values)
       setTag(updated)
       form.setFieldsValue({ name: updated.name, type: updated.tagType.name })
-      setIsDirty(false)
+      setEditing(false)
       message.success(t('tagDetail.updateSuccess'))
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : ''
@@ -162,50 +172,60 @@ export default function TagMangaListPage() {
   const from = location.pathname + location.search
 
   return (
-    <Space direction="vertical" style={{ width: '100%' }} size="middle">
-      <Space style={{ justifyContent: 'space-between', width: '100%' }}>
-        <Space wrap>
-          <Button icon={<ArrowLeftOutlined />} onClick={() => navigate(backTo, { replace: true })} />
-          {tag && tag.uuid === uuid && <FavoriteButton kind="tag" uuid={tag.uuid} showLabel />}
-          {isAdmin && (
-            <Popconfirm
-              title={t('tagDetail.confirmDeleteTitle', { name: tag?.name ?? '' })}
-              description={t('tagDetail.confirmDeleteDesc')}
-              onConfirm={handleDelete}
-              okText={t('tagDetail.confirmDelete')}
-              cancelText={t('common.cancel')}
-              okButtonProps={{ danger: true }}
-              disabled={!tag}
-            >
-              <Button danger icon={<DeleteOutlined />} loading={deleting} disabled={!tag}>
-                {t('tagDetail.deleteTag')}
-              </Button>
-            </Popconfirm>
-          )}
-        </Space>
-        {isAdmin && (
-          <Button type="primary" loading={saving} disabled={!isDirty} onClick={handleSave}>
-            {t('common.save')}
-          </Button>
-        )}
-      </Space>
+    <div className="detail-page">
+      <DetailActions
+        backTo={backTo} canEdit={isAdmin && !!tag && tag.uuid === uuid}
+        editing={editing} saving={saving} deleting={deleting}
+        onEdit={() => setEditing(true)}
+        onCancel={() => {
+          if (tag) form.setFieldsValue({ name: tag.name, type: tag.tagType.name })
+          setEditing(false)
+        }}
+        onSave={handleSave}
+      >
+        {tag && tag.uuid === uuid && <FavoriteButton kind="tag" uuid={tag.uuid} showLabel={!isMobile} />}
+      </DetailActions>
 
-      <Form form={form} onValuesChange={() => setIsDirty(true)}>
+      <Form form={form} disabled={!editing || saving || deleting}>
         <Descriptions bordered size="small" column={isMobile ? 1 : 2}>
           <Descriptions.Item label={t('tag.name')}>
             <Form.Item name="name" noStyle rules={[{ required: true, message: t('tagDetail.tagNameRequired') }]}>
-              <Input style={{ width: '100%' }} disabled={!isAdmin} />
+              <Input style={{ width: '100%' }} />
             </Form.Item>
           </Descriptions.Item>
           <Descriptions.Item label={t('tag.type')}>
             <Form.Item name="type" noStyle rules={[{ required: true, message: t('tagDetail.tagTypeRequired') }]}>
-              <Select style={{ width: '100%' }} options={tagTypes.map(tt => ({ value: tt.name, label: tt.name }))} disabled={!isAdmin} />
+              <Select style={{ width: '100%' }} options={tagTypes.map(tt => ({ value: tt.name, label: tt.name }))} />
             </Form.Item>
           </Descriptions.Item>
           <Descriptions.Item label={t('common.createAt')}>{tag ? formatDateTime(tag.createAt) : '-'}</Descriptions.Item>
           <Descriptions.Item label={t('common.updateAt')}>{tag ? formatDateTime(tag.updateAt) : '-'}</Descriptions.Item>
         </Descriptions>
       </Form>
+
+      {editing && (
+        <Space wrap>
+          <Button icon={<TagsOutlined />} disabled={saving || deleting} onClick={() => setBatchTagModalOpen(true)}>
+            {t('tagDetail.batchAddTag')}
+          </Button>
+          <Button icon={<CalendarOutlined />} disabled={saving || deleting} onClick={() => setBatchDateModalOpen(true)}>
+            {t('tagDetail.batchSetDate')}
+          </Button>
+          <Popconfirm
+            title={t('tagDetail.confirmDeleteTitle', { name: tag?.name ?? '' })}
+            description={t('tagDetail.confirmDeleteDesc')}
+            onConfirm={handleDelete}
+            okText={t('tagDetail.confirmDelete')}
+            cancelText={t('common.cancel')}
+            okButtonProps={{ danger: true }}
+            disabled={saving || deleting}
+          >
+            <Button danger icon={<DeleteOutlined />} loading={deleting} disabled={saving || deleting}>
+              {t('tagDetail.deleteTag')}
+            </Button>
+          </Popconfirm>
+        </Space>
+      )}
 
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
         <Input
@@ -225,16 +245,6 @@ export default function TagMangaListPage() {
           style={{ width: isMobile ? '100%' : 360 }}
         />
         <SortControl list="manga" />
-        {isAdmin && (
-          <Button icon={<TagsOutlined />} onClick={() => setBatchTagModalOpen(true)}>
-            {t('tagDetail.batchAddTag')}
-          </Button>
-        )}
-        {isAdmin && (
-          <Button icon={<CalendarOutlined />} onClick={() => setBatchDateModalOpen(true)}>
-            {t('tagDetail.batchSetDate')}
-          </Button>
-        )}
         {!isMobile && (
           <Segmented
             value={viewMode}
@@ -307,6 +317,6 @@ export default function TagMangaListPage() {
           <Pagination {...pagination} />
         </Space>
       )}
-    </Space>
+    </div>
   )
 }

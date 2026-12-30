@@ -40,6 +40,7 @@ const zh = {
   'user.import': '漫画导入',
   'user.logout': '退出登录',
 
+  'common.edit': '编辑',
   'common.save': '保存',
   'common.cancel': '取消',
   'common.search': '搜索',
@@ -101,9 +102,7 @@ const zh = {
   'manga.loadDetailError': '加载漫画失败',
   'manga.notFound': '未找到漫画',
   'manga.noTags': '暂无标签',
-  'manga.tagPending': '{{name}}（待保存）',
   'manga.searchTags': '搜索并选择标签',
-  'manga.deleteTagError': '删除标签失败',
 
   'reader.prevPage': '上一页',
   'reader.nextPage': '下一页',

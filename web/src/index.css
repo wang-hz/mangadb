@@ -180,3 +180,27 @@ body .ant-message {
 .ant-pagination.compact-pagination .ant-pagination-slash {
   margin-inline: 3px;
 }
+
+.detail-page {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.detail-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.app-layout.mobile .detail-actions {
+  position: sticky;
+  top: var(--safe-top);
+  z-index: 10;
+  margin: calc(-1 * var(--content-gutter)) calc(-1 * var(--content-gutter)) 0;
+  padding: var(--content-gutter);
+  background: #fff;
+  border-bottom: 1px solid #f0f0f0;
+}
+.app-layout.mobile .detail-actions .ant-btn:not(.ant-btn-icon-only) {
+  padding-inline: 10px;
+}

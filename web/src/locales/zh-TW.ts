@@ -40,6 +40,7 @@ const zhTW = {
   'user.import': '漫畫匯入',
   'user.logout': '登出',
 
+  'common.edit': '編輯',
   'common.save': '儲存',
   'common.cancel': '取消',
   'common.search': '搜尋',
@@ -101,9 +102,7 @@ const zhTW = {
   'manga.loadDetailError': '載入漫畫失敗',
   'manga.notFound': '找不到漫畫',
   'manga.noTags': '尚無標籤',
-  'manga.tagPending': '{{name}}（待儲存）',
   'manga.searchTags': '搜尋並選擇標籤',
-  'manga.deleteTagError': '刪除標籤失敗',
 
   'reader.prevPage': '上一頁',
   'reader.nextPage': '下一頁',

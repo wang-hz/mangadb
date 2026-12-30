@@ -40,6 +40,7 @@ const ja = {
   'user.import': 'インポート',
   'user.logout': 'ログアウト',
 
+  'common.edit': '編集',
   'common.save': '保存',
   'common.cancel': 'キャンセル',
   'common.search': '検索',
@@ -101,9 +102,7 @@ const ja = {
   'manga.loadDetailError': 'マンガの読み込みに失敗しました',
   'manga.notFound': 'マンガが見つかりません',
   'manga.noTags': 'タグなし',
-  'manga.tagPending': '{{name}}（未保存）',
   'manga.searchTags': 'タグを検索・選択',
-  'manga.deleteTagError': 'タグの削除に失敗しました',
 
   'reader.prevPage': '前のページ',
   'reader.nextPage': '次のページ',

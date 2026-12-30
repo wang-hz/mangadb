@@ -40,6 +40,7 @@ const en = {
   'user.import': 'Import Manga',
   'user.logout': 'Logout',
 
+  'common.edit': 'Edit',
   'common.save': 'Save',
   'common.cancel': 'Cancel',
   'common.search': 'Search',
@@ -101,9 +102,7 @@ const en = {
   'manga.loadDetailError': 'Failed to load manga',
   'manga.notFound': 'Manga not found',
   'manga.noTags': 'No tags',
-  'manga.tagPending': '{{name}} (pending)',
   'manga.searchTags': 'Search and select tags',
-  'manga.deleteTagError': 'Failed to delete tag',
 
   'reader.prevPage': 'Previous',
   'reader.nextPage': 'Next',
