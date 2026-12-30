@@ -59,12 +59,9 @@ const ja = {
   'common.confirmPasswordRequired': 'パスワードを確認してください',
   'common.passwordMismatch': 'パスワードが一致しません',
 
-  'sort.updateAtDesc': '更新日時（新しい順）',
-  'sort.updateAtAsc': '更新日時（古い順）',
-  'sort.createAtDesc': '作成日時（新しい順）',
-  'sort.createAtAsc': '作成日時（古い順）',
-  'sort.publishDateDesc': '発売日（新しい順）',
-  'sort.publishDateAsc': '発売日（古い順）',
+  'sort.field': '並び替え',
+  'sort.asc': '昇順',
+  'sort.desc': '降順',
 
   'login.usernameRequired': 'ユーザー名を入力してください',
   'login.passwordRequired': 'パスワードを入力してください',

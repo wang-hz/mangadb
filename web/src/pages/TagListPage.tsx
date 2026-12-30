@@ -1,6 +1,6 @@
 import { PlusOutlined, SearchOutlined } from '@ant-design/icons'
 import { Button, Form, Grid, Input, message, Modal, Select as AntSelect, Space, Table, Tag } from 'antd'
-import type { TableColumnsType, TablePaginationConfig } from 'antd'
+import type { TableColumnsType } from 'antd'
 import { useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
@@ -8,15 +8,14 @@ import { api } from '../api'
 import FavoriteButton from '../components/FavoriteButton'
 import FavoriteFilterButton from '../components/FavoriteFilterButton'
 import { useFavoriteFilter } from '../hooks/useFavoriteFilter'
+import SortControl, { getListSort } from '../components/SortControl'
+import { useListPagination } from '../hooks/useListPagination'
 import { usePageSize } from '../hooks/usePageSize'
 import { usePagedData } from '../hooks/usePagedData'
 import type { Tag as TagData, TagType } from '../types'
 import { formatDateTime } from '../utils/date'
 import { getRole } from '../utils/token'
 
-type SortKey = 'updateAt-desc' | 'updateAt-asc' | 'createAt-desc' | 'createAt-asc'
-
-const VALID_SORTS: Set<string> = new Set(['updateAt-desc', 'updateAt-asc', 'createAt-desc', 'createAt-asc'])
 const { useBreakpoint } = Grid
 
 export default function TagListPage() {
@@ -31,13 +30,12 @@ export default function TagListPage() {
   const page = Math.max(1, parseInt(searchParams.get('page') ?? '1') || 1)
   const [pageSize, handlePageChange] = usePageSize('tagListPageSize', searchParams, setSearchParams)
   const search = searchParams.get('search') ?? ''
-  const sort = (VALID_SORTS.has(searchParams.get('sort') ?? '') ? searchParams.get('sort')! : 'updateAt-desc') as SortKey
+  const { sortBy, sortOrder } = getListSort('tag', searchParams.get('sort'))
   const tagTypeFilter = searchParams.get('tagType') ?? undefined
 
   const [searchInput, setSearchInput] = useState(search)
   const [refreshKey, setRefreshKey] = useState(0)
   const [tagTypes, setTagTypes] = useState<TagType[]>([])
-  const [sortBy, sortOrder] = sort.split('-') as ['updateAt' | 'createAt', 'asc' | 'desc']
 
   const [createModalOpen, setCreateModalOpen] = useState(false)
   const [creating, setCreating] = useState(false)
@@ -48,7 +46,7 @@ export default function TagListPage() {
 
   const { items: data, total, loading } = usePagedData(
     () => api.getTags({ page, limit: pageSize, search: search || undefined, sortBy, sortOrder, tagTypeName: tagTypeFilter, favoriteOnly }, userUuid),
-    [page, pageSize, search, sort, tagTypeFilter, refreshKey, favoriteOnly, favoriteScope, userUuid],
+    [page, pageSize, search, sortBy, sortOrder, tagTypeFilter, refreshKey, favoriteOnly, favoriteScope, userUuid],
     t('tag.loadError'),
     { dataScope: favoriteScope, onLoaded: clampFavoritePage },
   )
@@ -58,13 +56,6 @@ export default function TagListPage() {
       .then(res => setTagTypes(res.items))
       .catch(() => message.error(t('tag.loadTypeError')))
   }, [])
-
-  const sortOptions = useMemo(() => [
-    { label: t('sort.updateAtDesc'), value: 'updateAt-desc' },
-    { label: t('sort.updateAtAsc'),  value: 'updateAt-asc' },
-    { label: t('sort.createAtDesc'), value: 'createAt-desc' },
-    { label: t('sort.createAtAsc'),  value: 'createAt-asc' },
-  ], [t])
 
   const handleCreate = async (values: { name: string; type: string }) => {
     setCreating(true)
@@ -96,25 +87,17 @@ export default function TagListPage() {
       ),
     },
     { key: 'favorite', width: 56, render: (_, record) => <FavoriteButton kind="tag" uuid={record.uuid} /> },
-    { title: t('tag.type'), render: (_, record) => <Tag color="geekblue">{record.tagType.name}</Tag>, width: 160 },
-    { title: t('common.createAt'), dataIndex: 'createAt', width: 180, render: (v: string) => formatDateTime(v) },
-    { title: t('common.updateAt'), dataIndex: 'updateAt', width: 180, render: (v: string) => formatDateTime(v) },
-  ], [t, location.pathname, location.search])
+    { title: t('tag.type'), render: (_, record) => <Tag color="geekblue">{record.tagType.name}</Tag>, width: isMobile ? 116 : 160 },
+    { title: t('common.createAt'), responsive: ['md'], dataIndex: 'createAt', width: 180, render: (v: string) => formatDateTime(v) },
+    { title: t('common.updateAt'), responsive: ['md'], dataIndex: 'updateAt', width: 180, render: (v: string) => formatDateTime(v) },
+  ], [t, isMobile, location.pathname, location.search])
 
-  const pagination: TablePaginationConfig = useMemo(() => ({
-    current: page,
-    pageSize,
-    total,
-    onChange: handlePageChange,
-    showSizeChanger: true,
-    showTotal: (n: number) => t('common.total', { count: n }),
-    position: ['topRight', 'bottomRight'],
-  }), [page, pageSize, total, handlePageChange, t])
+  const pagination = useListPagination(page, pageSize, total, handlePageChange)
 
   return (
     <Space direction="vertical" style={{ width: '100%' }} size="middle">
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center', justifyContent: 'space-between' }}>
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, flex: 1 }}>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, flex: isMobile ? '1 1 100%' : 1 }}>
           <Input
             prefix={<SearchOutlined />}
             placeholder={t('tag.searchPlaceholder')}
@@ -139,14 +122,9 @@ export default function TagListPage() {
             options={tagTypes.map(tt => ({ value: tt.name, label: tt.name }))}
             style={{ width: isMobile ? 'calc(50% - 4px)' : 160 }}
           />
-          <AntSelect
-            value={sort}
-            onChange={v => setSearchParams(prev => { prev.set('sort', v); prev.set('page', '1'); return prev }, { replace: true })}
-            options={sortOptions}
-            style={{ width: isMobile ? 'calc(50% - 4px)' : 180 }}
-          />
-          <FavoriteFilterButton active={favoriteOnly} onToggle={toggleFavoriteOnly} />
+          <SortControl list="tag" />
         </div>
+        <FavoriteFilterButton active={favoriteOnly} onToggle={toggleFavoriteOnly} />
         {isAdmin && (
           <Button type="primary" icon={<PlusOutlined />} onClick={() => setCreateModalOpen(true)}>
             {t('tag.create')}
@@ -158,7 +136,7 @@ export default function TagListPage() {
         rowKey="uuid"
         dataSource={data}
         columns={columns}
-        pagination={pagination}
+        pagination={{ ...pagination, position: ['topRight', 'bottomRight'] }}
         loading={loading}
         size="middle"
         onRow={record => ({

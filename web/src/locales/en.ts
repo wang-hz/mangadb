@@ -59,12 +59,9 @@ const en = {
   'common.confirmPasswordRequired': 'Please confirm password',
   'common.passwordMismatch': 'Passwords do not match',
 
-  'sort.updateAtDesc': 'Updated (newest)',
-  'sort.updateAtAsc': 'Updated (oldest)',
-  'sort.createAtDesc': 'Created (newest)',
-  'sort.createAtAsc': 'Created (oldest)',
-  'sort.publishDateDesc': 'Publish date (newest)',
-  'sort.publishDateAsc': 'Publish date (oldest)',
+  'sort.field': 'Sort by',
+  'sort.asc': 'Ascending',
+  'sort.desc': 'Descending',
 
   'login.usernameRequired': 'Please enter username',
   'login.passwordRequired': 'Please enter password',

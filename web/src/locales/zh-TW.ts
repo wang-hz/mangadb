@@ -59,12 +59,9 @@ const zhTW = {
   'common.confirmPasswordRequired': '請確認密碼',
   'common.passwordMismatch': '兩次密碼不一致',
 
-  'sort.updateAtDesc': '更新時間（最新）',
-  'sort.updateAtAsc': '更新時間（最早）',
-  'sort.createAtDesc': '建立時間（最新）',
-  'sort.createAtAsc': '建立時間（最早）',
-  'sort.publishDateDesc': '出版日期（最新）',
-  'sort.publishDateAsc': '出版日期（最早）',
+  'sort.field': '排序依據',
+  'sort.asc': '升冪',
+  'sort.desc': '降冪',
 
   'login.usernameRequired': '請輸入使用者名稱',
   'login.passwordRequired': '請輸入密碼',

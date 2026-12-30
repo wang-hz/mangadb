@@ -8,9 +8,7 @@ import React from 'react'
 import ReactDOM from 'react-dom/client'
 import { useTranslation } from 'react-i18next'
 import App from './App'
-
-const standalone = window.matchMedia('(display-mode: standalone)').matches ||
-  ('standalone' in navigator && navigator.standalone === true)
+import { standalone } from './hooks/useCompactLayout'
 
 if (standalone) {
   // Limit browser zoom without intercepting the reader's pointer gestures or plain +/-/0 keys.

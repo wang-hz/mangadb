@@ -1,13 +1,15 @@
 import { AppstoreOutlined, ArrowLeftOutlined, BarsOutlined, CalendarOutlined, DeleteOutlined, SearchOutlined, TagsOutlined } from '@ant-design/icons'
 import { Button, DatePicker, Descriptions, Form, Grid, Input, message, Modal, Pagination, Popconfirm, Segmented, Select, Space, Table } from 'antd'
 import dayjs from 'dayjs'
-import type { TableColumnsType, TablePaginationConfig } from 'antd'
+import type { TableColumnsType } from 'antd'
 import { useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { api } from '../api'
 import FavoriteButton from '../components/FavoriteButton'
 import MangaGrid from '../components/MangaGrid'
+import SortControl, { getListSort } from '../components/SortControl'
+import { useListPagination } from '../hooks/useListPagination'
 import { usePageSize } from '../hooks/usePageSize'
 import { usePagedData } from '../hooks/usePagedData'
 import { useViewMode } from '../hooks/useViewMode'
@@ -15,14 +17,6 @@ import type { Manga, Tag as TagData, TagType } from '../types'
 import { formatDate, formatDateTime } from '../utils/date'
 import { getRole } from '../utils/token'
 
-type SortBy = 'updateAt' | 'createAt' | 'publishDate'
-type SortOrder = 'asc' | 'desc'
-
-const VALID_SORTS: Set<string> = new Set([
-  'updateAt-desc', 'updateAt-asc',
-  'createAt-desc', 'createAt-asc',
-  'publishDate-desc', 'publishDate-asc',
-])
 const { useBreakpoint } = Grid
 
 export default function TagMangaListPage() {
@@ -38,7 +32,7 @@ export default function TagMangaListPage() {
   const page = Math.max(1, parseInt(searchParams.get('page') ?? '1') || 1)
   const [pageSize, handlePageChange] = usePageSize('tagMangaListPageSize', searchParams, setSearchParams)
   const search = searchParams.get('search') ?? ''
-  const sort = (VALID_SORTS.has(searchParams.get('sort') ?? '') ? searchParams.get('sort')! : 'updateAt-desc') as `${SortBy}-${SortOrder}`
+  const { sortBy, sortOrder } = getListSort('manga', searchParams.get('sort'))
 
   const isAdmin = getRole() === 'admin'
   const [tag, setTag] = useState<TagData | null>(null)
@@ -59,7 +53,6 @@ export default function TagMangaListPage() {
   const [batchDate, setBatchDate] = useState<ReturnType<typeof dayjs> | null>(null)
   const [batchDateLoading, setBatchDateLoading] = useState(false)
 
-  const [sortBy, sortOrder] = sort.split('-') as [SortBy, SortOrder]
   const [viewMode, handleViewModeChange] = useViewMode()
 
   useEffect(() => { setSearchInput(search) }, [search])
@@ -149,18 +142,9 @@ export default function TagMangaListPage() {
 
   const { items: data, total, loading } = usePagedData(
     () => api.getMangasByTag(uuid!, { page, limit: pageSize, search: search || undefined, sortBy, sortOrder }),
-    [uuid, page, pageSize, search, sort],
+    [uuid, page, pageSize, search, sortBy, sortOrder],
     t('manga.loadError'),
   )
-
-  const sortOptions = useMemo(() => [
-    { label: t('sort.updateAtDesc'), value: 'updateAt-desc' },
-    { label: t('sort.updateAtAsc'),  value: 'updateAt-asc' },
-    { label: t('sort.createAtDesc'), value: 'createAt-desc' },
-    { label: t('sort.createAtAsc'),  value: 'createAt-asc' },
-    { label: t('sort.publishDateDesc'), value: 'publishDate-desc' },
-    { label: t('sort.publishDateAsc'),  value: 'publishDate-asc' },
-  ], [t])
 
   const columns: TableColumnsType<Manga> = useMemo(() => [
     { title: t('manga.displayTitle'), dataIndex: 'displayTitle', ellipsis: true },
@@ -173,15 +157,7 @@ export default function TagMangaListPage() {
     ] : []),
   ], [t, isMobile])
 
-  const tablePagination: TablePaginationConfig = useMemo(() => ({
-    current: page,
-    pageSize,
-    total,
-    onChange: handlePageChange,
-    showSizeChanger: true,
-    showTotal: (n: number) => t('common.total', { count: n }),
-    position: ['topRight', 'bottomRight'],
-  }), [page, pageSize, total, handlePageChange, t])
+  const pagination = useListPagination(page, pageSize, total, handlePageChange)
 
   const from = location.pathname + location.search
 
@@ -248,12 +224,7 @@ export default function TagMangaListPage() {
           allowClear
           style={{ width: isMobile ? '100%' : 360 }}
         />
-        <Select
-          value={sort}
-          onChange={v => setSearchParams(prev => { prev.set('sort', v); prev.set('page', '1'); return prev }, { replace: true })}
-          options={sortOptions}
-          style={{ width: isMobile ? '100%' : 180 }}
-        />
+        <SortControl list="manga" />
         {isAdmin && (
           <Button icon={<TagsOutlined />} onClick={() => setBatchTagModalOpen(true)}>
             {t('tagDetail.batchAddTag')}
@@ -321,7 +292,7 @@ export default function TagMangaListPage() {
           rowKey="uuid"
           dataSource={data}
           columns={columns}
-          pagination={tablePagination}
+          pagination={{ ...pagination, position: ['topRight', 'bottomRight'] }}
           loading={loading}
           size="middle"
           onRow={record => ({
@@ -331,13 +302,9 @@ export default function TagMangaListPage() {
         />
       ) : (
         <Space direction="vertical" style={{ width: '100%' }} size="middle">
-          <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
-            <Pagination current={page} pageSize={pageSize} total={total} onChange={handlePageChange} showSizeChanger showTotal={n => t('common.total', { count: n })} />
-          </div>
+          <Pagination {...pagination} />
           <MangaGrid data={data} loading={loading} from={from} />
-          <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
-            <Pagination current={page} pageSize={pageSize} total={total} onChange={handlePageChange} showSizeChanger showTotal={n => t('common.total', { count: n })} />
-          </div>
+          <Pagination {...pagination} />
         </Space>
       )}
     </Space>

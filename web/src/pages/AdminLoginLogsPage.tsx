@@ -4,16 +4,16 @@ import type { ColumnsType } from 'antd/es/table'
 import { useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { getLoginLogs } from '../api/auth'
+import { useListPagination } from '../hooks/useListPagination'
 import type { LoginLog } from '../types'
 import { formatDateTime } from '../utils/date'
-
-const PAGE_SIZE = 20
 
 export default function AdminLoginLogsPage() {
   const { t } = useTranslation()
   const [logs, setLogs] = useState<LoginLog[]>([])
   const [total, setTotal] = useState(0)
   const [page, setPage] = useState(1)
+  const [pageSize, setPageSize] = useState(20)
   const [loading, setLoading] = useState(false)
   const [usernameInput, setUsernameInput] = useState('')
   const [usernameFilter, setUsernameFilter] = useState('')
@@ -22,7 +22,7 @@ export default function AdminLoginLogsPage() {
   async function load(p: number, username: string, success: boolean | undefined) {
     setLoading(true)
     try {
-      const result = await getLoginLogs({ page: p, limit: PAGE_SIZE, username: username || undefined, success })
+      const result = await getLoginLogs({ page: p, limit: pageSize, username: username || undefined, success })
       setLogs(result.items)
       setTotal(result.total)
     } finally {
@@ -30,10 +30,15 @@ export default function AdminLoginLogsPage() {
     }
   }
 
-  useEffect(() => { load(page, usernameFilter, successFilter) }, [page, usernameFilter, successFilter])
+  useEffect(() => { load(page, usernameFilter, successFilter) }, [page, pageSize, usernameFilter, successFilter])
 
   function handleSearch() { setUsernameFilter(usernameInput.trim()); setPage(1) }
   function handleSuccessChange(val: boolean | undefined) { setSuccessFilter(val); setPage(1) }
+
+  const pagination = useListPagination(page, pageSize, total, (next, size) => {
+    setPage(size === pageSize ? next : 1)
+    setPageSize(size)
+  }, false)
 
   const columns: ColumnsType<LoginLog> = useMemo(() => [
     { title: t('loginLogs.time'), dataIndex: 'createdAt', width: 200, render: formatDateTime },
@@ -84,14 +89,7 @@ export default function AdminLoginLogsPage() {
         dataSource={logs}
         columns={columns}
         loading={loading}
-        pagination={{
-          current: page,
-          pageSize: PAGE_SIZE,
-          total,
-          showTotal: (n: number) => t('common.total', { count: n }),
-          onChange: p => setPage(p),
-          showSizeChanger: false,
-        }}
+        pagination={pagination}
         scroll={{ x: 700 }}
       />
     </>

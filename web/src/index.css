@@ -148,3 +148,35 @@ body .ant-message {
   background-color: #ffffff !important;
   cursor: default !important;
 }
+
+.sort-control {
+  width: 178px;
+}
+.sort-control .ant-select {
+  flex: 1;
+  min-width: 0;
+}
+.sort-control .ant-btn {
+  width: 38px;
+  font-size: 17px;
+}
+@media (max-width: 767px) {
+  .sort-control {
+    flex: 1;
+    min-width: 138px;
+  }
+}
+
+/* Ant Design otherwise hides the size selector on narrow screens. */
+.ant-pagination.compact-pagination {
+  align-items: center;
+  justify-content: flex-start;
+  font-variant-numeric: tabular-nums;
+}
+.ant-pagination.compact-pagination .ant-pagination-options {
+  display: block;
+  margin-inline-start: auto;
+}
+.ant-pagination.compact-pagination .ant-pagination-slash {
+  margin-inline: 3px;
+}

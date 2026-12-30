@@ -59,12 +59,9 @@ const zh = {
   'common.confirmPasswordRequired': '请确认密码',
   'common.passwordMismatch': '两次密码不一致',
 
-  'sort.updateAtDesc': '更新时间（最新）',
-  'sort.updateAtAsc': '更新时间（最早）',
-  'sort.createAtDesc': '创建时间（最新）',
-  'sort.createAtAsc': '创建时间（最早）',
-  'sort.publishDateDesc': '出版日期（最新）',
-  'sort.publishDateAsc': '出版日期（最早）',
+  'sort.field': '排序依据',
+  'sort.asc': '升序',
+  'sort.desc': '降序',
 
   'login.usernameRequired': '请输入用户名',
   'login.passwordRequired': '请输入密码',

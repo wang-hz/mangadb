@@ -1,0 +1,24 @@
+import type { PaginationProps } from 'antd'
+import { useTranslation } from 'react-i18next'
+import { useCompactLayout } from './useCompactLayout'
+
+export function useListPagination(
+  current: number, pageSize: number, total: number,
+  onChange: (page: number, size: number) => void,
+  showSizeChanger = true,
+): PaginationProps {
+  const { t } = useTranslation()
+  const compact = useCompactLayout()
+  return {
+    current, pageSize, total, onChange,
+    align: compact ? 'start' : 'end',
+    showSizeChanger: compact || showSizeChanger,
+    ...(compact ? {
+      className: 'compact-pagination',
+      simple: { readOnly: true },
+      size: 'default',
+    } : {
+      showTotal: count => t('common.total', { count }),
+    }),
+  }
+}
