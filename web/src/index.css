@@ -108,32 +108,50 @@
 .settings-page {
   max-width: 600px;
   margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.settings-panel {
+  border: 1px solid #e8e8e8;
+  border-radius: 12px;
+  overflow: hidden;
+}
+.settings-content {
+  padding: 16px;
 }
 .settings-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
-  padding: 8px 4px 16px;
+  gap: 12px;
+  padding: 14px 16px;
+  color: inherit;
 }
-.settings-row h3 {
-  flex-shrink: 0;
+.settings-row + .settings-row {
+  border-top: 1px solid #f0f0f0;
 }
-.settings-panel {
-  border: 1px solid #f0f0f0;
-  border-radius: 12px;
-  overflow: hidden;
+.settings-row:hover {
+  background: #f5f9ff;
 }
-.settings-panel .settings-row {
-  padding: 12px 20px;
-  border-bottom: 1px solid #f0f0f0;
+.settings-row > :last-child {
+  color: #777;
+  font-size: 13px;
 }
-.settings-panel .ant-menu.ant-menu-root {
-  border-inline-end: none;
+.settings-row .anticon-right {
+  font-size: 11px;
 }
-.settings-panel .ant-menu .ant-menu-item {
-  height: 44px;
-  line-height: 44px;
+.settings-content .language-options {
+  display: grid;
+}
+.language-options .ant-radio-wrapper {
+  padding: 12px 0;
+}
+.settings-actions {
+  flex-wrap: wrap;
+}
+.ant-layout-content > .settings-actions {
+  margin-bottom: 16px;
 }
 
 .auth-page {
@@ -271,7 +289,8 @@ body .ant-message {
   position: sticky;
   top: var(--safe-top);
   z-index: 10;
-  margin: calc(-1 * var(--content-gutter)) calc(-1 * var(--content-gutter)) 0;
+  margin-top: calc(-1 * var(--content-gutter));
+  margin-inline: calc(-1 * var(--content-gutter));
   padding: var(--content-gutter);
   background: var(--page-bg);
   border-bottom: 1px solid #f0f0f0;

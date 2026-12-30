@@ -1,14 +1,9 @@
 import { CheckOutlined, CopyOutlined } from '@ant-design/icons'
-import { Button, Collapse, Modal, Space, Typography, message } from 'antd'
+import { Button, Collapse, Space, Typography, message } from 'antd'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 const { Text, Paragraph } = Typography
-
-interface Props {
-  open: boolean
-  onClose: () => void
-}
 
 function CopyableUrl({ url }: { url: string }) {
   const [copied, setCopied] = useState(false)
@@ -25,7 +20,7 @@ function CopyableUrl({ url }: { url: string }) {
 
   return (
     <div style={{ display: 'flex', alignItems: 'center', gap: 8, background: '#f5f5f5', borderRadius: 6, padding: '8px 12px', border: '1px solid #e8e8e8' }}>
-      <Text style={{ flex: 1, wordBreak: 'break-all', fontSize: 13 }}>
+      <Text style={{ flex: 1, overflowWrap: 'anywhere', fontSize: 13 }}>
         {url}
       </Text>
       <Button
@@ -39,7 +34,7 @@ function CopyableUrl({ url }: { url: string }) {
   )
 }
 
-export default function OpdsInfoModal({ open, onClose }: Props) {
+export default function OpdsPage() {
   const { t } = useTranslation()
   const catalogUrl = `${window.location.origin}/api/opds/v1.2/catalog`
 
@@ -67,45 +62,37 @@ export default function OpdsInfoModal({ open, onClose }: Props) {
   ]
 
   return (
-    <Modal
-      title={null}
-      open={open}
-      onCancel={onClose}
-      footer={null}
-      width="min(560px, 95vw)"
-    >
-      <Space direction="vertical" style={{ width: '100%' }} size="large">
-        <div>
-          <Paragraph type="secondary" style={{ marginBottom: 8 }}>
-            {t('opds.urlLabel')}
-          </Paragraph>
-          <CopyableUrl url={catalogUrl} />
-        </div>
+    <Space direction="vertical" style={{ width: '100%' }} size="large">
+      <div>
+        <Paragraph type="secondary" style={{ marginBottom: 8 }}>
+          {t('opds.urlLabel')}
+        </Paragraph>
+        <CopyableUrl url={catalogUrl} />
+      </div>
 
-        <div>
-          <Paragraph type="secondary" style={{ marginBottom: 4 }}>
-            {t('opds.authLabel')}
-          </Paragraph>
-          <Paragraph style={{ marginBottom: 0 }}>
-            {t('opds.authDesc')}
-          </Paragraph>
-        </div>
+      <div>
+        <Paragraph type="secondary" style={{ marginBottom: 4 }}>
+          {t('opds.authLabel')}
+        </Paragraph>
+        <Paragraph style={{ marginBottom: 0 }}>
+          {t('opds.authDesc')}
+        </Paragraph>
+      </div>
 
-        <div>
-          <Paragraph type="secondary" style={{ marginBottom: 8 }}>
-            {t('opds.appsLabel')}
-          </Paragraph>
-          <Collapse
-            size="small"
-            ghost
-            items={appGuides.map(g => ({
-              key: g.key,
-              label: <Text strong>{g.label}</Text>,
-              children: <Paragraph style={{ marginBottom: 0, paddingLeft: 4 }}>{g.content}</Paragraph>,
-            }))}
-          />
-        </div>
-      </Space>
-    </Modal>
+      <div>
+        <Paragraph type="secondary" style={{ marginBottom: 8 }}>
+          {t('opds.appsLabel')}
+        </Paragraph>
+        <Collapse
+          size="small"
+          ghost
+          items={appGuides.map(g => ({
+            key: g.key,
+            label: <Text strong>{g.label}</Text>,
+            children: <Paragraph style={{ marginBottom: 0, paddingLeft: 4 }}>{g.content}</Paragraph>,
+          }))}
+        />
+      </div>
+    </Space>
   )
 }

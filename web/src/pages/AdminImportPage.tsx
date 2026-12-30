@@ -31,6 +31,7 @@ import { useNavigate } from 'react-router-dom'
 import { api } from '../api'
 import type { ImportResult, PendingTagInput, UploadSessionSummary } from '../api/import'
 import { cancelUpload, getUploadSession, listUploadSessions, resumeUpload, uploadImport } from '../api/import'
+import SettingsActions from '../components/SettingsActions'
 import type { Tag as TagData, TagType } from '../types'
 import { parseFilename, stripArchiveExtension } from '../utils/importParser'
 import { summarizeImportStatuses } from '../utils/importStats'
@@ -456,16 +457,17 @@ export default function AdminImportPage() {
 
   return (
     <>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 16 }}>
-        <h2 style={{ margin: 0, flex: 1 }}>{t('import.title')}</h2>
-        <Button icon={<FileZipOutlined />} onClick={() => zipInputRef.current?.click()}>{t('import.addZip')}</Button>
-        <Button icon={<FolderOpenOutlined />} onClick={() => folderInputRef.current?.click()}>{t('import.addFolder')}</Button>
-        {doneCount > 0 && <Button loading={clearingDone} onClick={() => void clearDone()}>{t('import.clearDone', { count: doneCount })}</Button>}
-        {items.some(i => i.result) && <Button onClick={() => navigate('/mangas')}>{t('import.goToList')}</Button>}
-        <Button type="primary" loading={importing} disabled={!pendingCount} onClick={importAll}>
-          {pendingCount > 0 ? t('import.importAllWithCount', { count: pendingCount }) : t('import.importAll')}
-        </Button>
-      </div>
+      <SettingsActions>
+        <Space wrap>
+          <Button icon={<FileZipOutlined />} onClick={() => zipInputRef.current?.click()}>{t('import.addZip')}</Button>
+          <Button icon={<FolderOpenOutlined />} onClick={() => folderInputRef.current?.click()}>{t('import.addFolder')}</Button>
+          {doneCount > 0 && <Button loading={clearingDone} onClick={() => void clearDone()}>{t('import.clearDone', { count: doneCount })}</Button>}
+          {items.some(i => i.result) && <Button onClick={() => navigate('/mangas')}>{t('import.goToList')}</Button>}
+          <Button type="primary" loading={importing} disabled={!pendingCount} onClick={importAll}>
+            {pendingCount > 0 ? t('import.importAllWithCount', { count: pendingCount }) : t('import.importAll')}
+          </Button>
+        </Space>
+      </SettingsActions>
 
       <Card size="small" style={{ marginBottom: 16 }}>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(110px, 1fr))', gap: 16 }}>

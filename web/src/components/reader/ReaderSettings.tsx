@@ -16,16 +16,24 @@ const icons = {
   horizontalScroll: <SwapOutlined />,
 }
 
-interface ReaderSettingsProps {
+interface ReaderSettingsFieldsProps {
   open: boolean
-  onClose: () => void
   mode: ReaderMode
   preferences: ReaderPreferences
   wakeLockUnavailable?: boolean
   onChange: (patch: Partial<ReaderPreferences>) => boolean
 }
 
-export function ReaderSettings({ open, onClose, mode, preferences, onChange: save, wakeLockUnavailable }: ReaderSettingsProps) {
+export function ReaderSettings({ onClose, ...props }: ReaderSettingsFieldsProps & { onClose: () => void }) {
+  const { t } = useTranslation()
+  return (
+    <ReaderSheet title={t('reader.settings')} open={props.open} onClose={onClose}>
+      <ReaderSettingsFields {...props} />
+    </ReaderSheet>
+  )
+}
+
+export function ReaderSettingsFields({ open, mode, preferences, onChange: save, wakeLockUnavailable }: ReaderSettingsFieldsProps) {
   const { t } = useTranslation()
   const [notifications, holder] = message.useMessage()
   const paged = mode === 'paged'
@@ -60,7 +68,7 @@ export function ReaderSettings({ open, onClose, mode, preferences, onChange: sav
   }
 
   return (
-    <ReaderSheet title={t('reader.settings')} open={open} onClose={onClose}>
+    <>
       {holder}
       <p className="reader-local">{t('reader.local')}</p>
       <fieldset className="reader-field">
@@ -127,6 +135,6 @@ export function ReaderSettings({ open, onClose, mode, preferences, onChange: sav
           onChange={keepAwake => onChange({ keepAwake })}
         />
       </label>
-    </ReaderSheet>
+    </>
   )
 }

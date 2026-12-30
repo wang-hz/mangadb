@@ -4,6 +4,7 @@ import type { ColumnsType } from 'antd/es/table'
 import { useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { getLoginLogs } from '../api/auth'
+import SettingsActions from '../components/SettingsActions'
 import { useListPagination } from '../hooks/useListPagination'
 import type { LoginLog } from '../types'
 import { formatDateTime } from '../utils/date'
@@ -57,9 +58,7 @@ export default function AdminLoginLogsPage() {
 
   return (
     <>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
-        <h2 style={{ margin: 0 }}>{t('loginLogs.title')}</h2>
-      </div>
+      <SettingsActions />
 
       <Space style={{ marginBottom: 16 }} wrap>
         <Input

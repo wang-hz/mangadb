@@ -4,7 +4,9 @@ import type { ColumnsType } from 'antd/es/table'
 import { useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { createUser, deleteUser, getUsers } from '../api/auth'
-import ChangePasswordModal from '../components/ChangePasswordModal'
+import ChangePasswordForm from '../components/ChangePasswordForm'
+import SettingsActions from '../components/SettingsActions'
+import { useCompactLayout } from '../hooks/useCompactLayout'
 import type { User } from '../types'
 import { formatDate } from '../utils/date'
 import { getUuid } from '../utils/token'
@@ -18,6 +20,7 @@ export default function AdminUsersPage() {
   const [changePwTarget, setChangePwTarget] = useState<User | null>(null)
   const [form] = Form.useForm()
   const myUuid = getUuid()
+  const compact = useCompactLayout()
 
   async function load() {
     setLoading(true)
@@ -59,7 +62,7 @@ export default function AdminUsersPage() {
     { title: t('common.createAt'), dataIndex: 'createAt', render: formatDate },
     {
       title: t('common.actions'),
-      width: 120,
+      width: compact ? 88 : 120,
       render: (_, record) => (
         <Space>
           <Button type="text" icon={<KeyOutlined />} onClick={() => setChangePwTarget(record)} title={t('user.changePassword')} />
@@ -69,18 +72,17 @@ export default function AdminUsersPage() {
         </Space>
       ),
     },
-  ], [t, myUuid])
+  ], [t, myUuid, compact])
 
   return (
     <>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
-        <h2 style={{ margin: 0 }}>{t('adminUsers.title')}</h2>
+      <SettingsActions>
         <Button type="primary" icon={<PlusOutlined />} onClick={() => setCreateModalOpen(true)}>
           {t('adminUsers.addAccount')}
         </Button>
-      </div>
+      </SettingsActions>
 
-      <Table rowKey="uuid" dataSource={users} columns={columns} loading={loading} pagination={false} />
+      <Table size={compact ? 'small' : 'large'} rowKey="uuid" dataSource={users} columns={columns} loading={loading} pagination={false} />
 
       <Modal
         title={t('adminUsers.createTitle')}
@@ -107,7 +109,12 @@ export default function AdminUsersPage() {
       </Modal>
 
       {changePwTarget && (
-        <ChangePasswordModal open onClose={() => setChangePwTarget(null)} targetUuid={changePwTarget.uuid} isSelf={changePwTarget.uuid === myUuid} />
+        <Modal open title={t('changePw.title')} onCancel={() => setChangePwTarget(null)} footer={null} width="min(520px, 95vw)">
+          <ChangePasswordForm
+            showCancel onClose={() => setChangePwTarget(null)}
+            targetUuid={changePwTarget.uuid} isSelf={changePwTarget.uuid === myUuid}
+          />
+        </Modal>
       )}
     </>
   )
