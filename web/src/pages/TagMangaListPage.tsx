@@ -248,13 +248,11 @@ export default function TagMangaListPage() {
           style={{ width: isMobile ? '100%' : 360 }}
         />
         <SortControl list="manga" />
-        {!isMobile && (
-          <Segmented
-            value={viewMode}
-            onChange={v => handleViewModeChange(v as 'list' | 'grid')}
-            options={[{ value: 'list', icon: <BarsOutlined /> }, { value: 'grid', icon: <AppstoreOutlined /> }]}
-          />
-        )}
+        <Segmented
+          value={viewMode}
+          onChange={v => handleViewModeChange(v as 'list' | 'grid')}
+          options={[{ value: 'list', icon: <BarsOutlined /> }, { value: 'grid', icon: <AppstoreOutlined /> }]}
+        />
       </div>
 
       <Modal
@@ -300,8 +298,9 @@ export default function TagMangaListPage() {
         <DatePicker style={{ width: '100%' }} value={batchDate} onChange={setBatchDate} />
       </Modal>
 
-      {!isMobile && viewMode === 'list' ? (
+      {viewMode === 'list' ? (
         <Table
+          className="library-table"
           rowKey="uuid"
           dataSource={data}
           columns={columns}
@@ -310,6 +309,7 @@ export default function TagMangaListPage() {
           size="middle"
           onRow={record => ({
             onClick: () => navigate(`/mangas/${record.uuid}`, { state: { from } }),
+            className: 'row-clickable',
             style: { cursor: 'pointer' },
           })}
         />

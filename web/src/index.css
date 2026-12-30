@@ -227,6 +227,9 @@ body .ant-message {
 .app-layout .ant-pagination.list-pagination > li {
   margin-inline: 0;
 }
+.app-layout.mobile .list-pagination > .ant-pagination-options {
+  margin-inline-start: auto;
+}
 .ant-pagination.list-pagination::after {
   display: none;
 }
@@ -236,6 +239,10 @@ body .ant-message {
 }
 .ant-pagination.list-pagination .ant-pagination-slash {
   margin-inline: 3px;
+}
+
+.ant-table-wrapper.library-table .ant-table-thead > tr > th {
+  background: #fff;
 }
 
 .detail-page {

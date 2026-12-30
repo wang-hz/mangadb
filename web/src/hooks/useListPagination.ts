@@ -14,7 +14,7 @@ export function useListPagination(
     className: 'list-pagination',
     size: 'default',
     align: compact ? 'start' : 'end',
-    showSizeChanger: compact || showSizeChanger,
+    showSizeChanger: compact || showSizeChanger ? { showSearch: false } : false,
     ...(compact ? {
       simple: { readOnly: true },
       hideOnSinglePage: total === 0,
