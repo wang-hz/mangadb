@@ -274,6 +274,23 @@ body .ant-message {
   overflow-wrap: anywhere;
 }
 
+.recent-entry .ant-tag {
+  white-space: normal;
+  text-align: center;
+}
+@media (max-width: 359px) {
+  .recent-entry {
+    gap: 8px;
+  }
+  .recent-entry .ant-btn {
+    font-size: 13px;
+    padding-inline: 5px;
+  }
+  .recent-entry .ant-tag {
+    padding-inline: 4px;
+  }
+}
+
 .detail-page {
   display: flex;
   flex-direction: column;
