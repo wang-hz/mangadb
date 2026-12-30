@@ -74,7 +74,7 @@ export default function FavoriteFolderDialog({ mangaUuid, onFilter, onClose }: P
     >
       <Flex vertical gap={12}>
         {onFilter && <Button block onClick={() => filter()}>{t('folder.all')}</Button>}
-        <div style={{ maxHeight: '45vh', overflowY: 'auto' }}>
+        <div className="favorite-folder-list" style={{ maxHeight: '45vh', overflowY: 'auto' }}>
           {folders.map(folder => (
             <Flex key={folder.uuid} gap={8} align="center" style={{ padding: '10px 0', borderBottom: '1px solid #f0f0f0' }}>
               {mangaUuid ? (

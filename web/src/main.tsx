@@ -14,7 +14,7 @@ if (standalone) {
   // Limit browser zoom without intercepting the reader's pointer gestures or plain +/-/0 keys.
   const viewport = document.querySelector<HTMLMetaElement>('meta[name="viewport"]')
   if (viewport) viewport.content += ', maximum-scale=1, user-scalable=no'
-  document.documentElement.style.touchAction = 'pan-x pan-y'
+  document.documentElement.classList.add('standalone')
 
   window.addEventListener('wheel', event => {
     if (event.ctrlKey || event.metaKey) event.preventDefault()

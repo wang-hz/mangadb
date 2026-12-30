@@ -90,7 +90,7 @@
   inset: var(--safe-area);
   overflow-x: auto;
   overflow-y: hidden;
-  overscroll-behavior-x: contain;
+  overscroll-behavior-x: var(--reader-overscroll, contain);
   justify-content: safe center;
 }
 .reader-paged {
@@ -175,7 +175,7 @@
 }
 .ant-drawer.reader-sheet .ant-drawer-body {
   padding: 18px 18px calc(24px + var(--safe-bottom));
-  overscroll-behavior: contain;
+  overscroll-behavior: var(--reader-overscroll, contain);
 }
 .reader-group {
   margin: 26px 0 16px;

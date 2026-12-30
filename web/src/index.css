@@ -6,6 +6,20 @@
   --safe-area: var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left);
 }
 
+:root.standalone {
+  touch-action: pan-x pan-y;
+  --reader-overscroll: none;
+}
+:root.standalone,
+.standalone body,
+.standalone .ant-modal-wrap,
+.standalone .favorite-folder-list {
+  overscroll-behavior: none;
+}
+.standalone .ant-table-content {
+  overscroll-behavior-x: none;
+}
+
 /* Match the header even when overscroll exposes the page behind the status bar. */
 :root, .ant-layout.app-layout {
   background-color: var(--header-bg);
@@ -36,6 +50,9 @@
   --content-gutter: 12px;
   --nav-height: 50px;
 }
+.standalone .app-layout.mobile {
+  --nav-height: 44px;
+}
 .app-layout .ant-layout-header {
   display: flex;
   align-items: center;
@@ -60,7 +77,7 @@
   height: calc(var(--nav-height) + var(--safe-bottom));
   padding: 0 var(--safe-right) var(--safe-bottom) var(--safe-left);
   background: var(--header-bg);
-  border-top: 1px solid rgba(255, 255, 255, 0.1);
+  box-shadow: inset 0 1px rgba(255, 255, 255, 0.1);
   z-index: 90;
 }
 .app-bottom-nav button {
@@ -80,6 +97,9 @@
 }
 .app-bottom-nav .anticon {
   font-size: 20px;
+}
+.standalone .app-bottom-nav button {
+  gap: 2px;
 }
 .app-bottom-nav button[aria-current] {
   color: #69b1ff;
