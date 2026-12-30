@@ -15,6 +15,7 @@ import { useReaderPreferences } from '../hooks/useReaderPreferences'
 import { useReaderProgress } from '../progress/useReaderProgress'
 import type { Manga } from '../types'
 import type { ReaderPreferences } from '../utils/readerLayout'
+import { setStatusBarColor } from '../utils/statusBar'
 
 export default function ReaderPage() {
   const { uuid } = useParams<{ uuid: string }>()
@@ -72,15 +73,9 @@ export default function ReaderPage() {
   }, [ready, visible, paused, keyboardFocus, currentPage, jumpRevision, preferences.controlsAutoHideMs])
 
   useLayoutEffect(() => {
-    const root = document.documentElement
-    const theme = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]')
-    const appColor = root.style.getPropertyValue('--header-bg')
-    const setHeaderColor = (color: string) => {
-      root.style.setProperty('--header-bg', color)
-      if (theme) theme.content = color
-    }
-    setHeaderColor('#111113')
-    return () => setHeaderColor(appColor)
+    const appColor = document.documentElement.style.getPropertyValue('--status-bg')
+    setStatusBarColor('#111113')
+    return () => setStatusBarColor(appColor)
   }, [])
 
   useEffect(() => {

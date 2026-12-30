@@ -9,6 +9,10 @@ import ReactDOM from 'react-dom/client'
 import { useTranslation } from 'react-i18next'
 import App from './App'
 import { standalone } from './hooks/useCompactLayout'
+import { setStatusBarColor } from './utils/statusBar'
+
+const colors = getComputedStyle(document.documentElement)
+setStatusBarColor(colors.getPropertyValue(standalone ? '--page-bg' : '--nav-bg').trim())
 
 if (standalone) {
   // Limit browser zoom without intercepting the reader's pointer gestures or plain +/-/0 keys.

@@ -1,4 +1,5 @@
 :root {
+  --nav-bg: #001529;
   --safe-top: env(safe-area-inset-top, 0px);
   --safe-right: env(safe-area-inset-right, 0px);
   --safe-bottom: env(safe-area-inset-bottom, 0px);
@@ -20,18 +21,17 @@
   overscroll-behavior-x: none;
 }
 
-/* Match the header even when overscroll exposes the page behind the status bar. */
+/* Keep the safe area opaque as the page scrolls underneath it. */
 :root, .ant-layout.app-layout {
-  background-color: var(--header-bg);
+  background-color: var(--status-bg);
 }
 
-/* Keep a dark backdrop under the translucent iOS status bar as the page scrolls. */
 #root::before {
   content: '';
   position: fixed;
   inset: 0 0 auto;
   height: var(--safe-top);
-  background: var(--header-bg);
+  background: var(--status-bg);
   pointer-events: none;
   z-index: 99;
 }
@@ -57,7 +57,7 @@
   display: flex;
   align-items: center;
   gap: 16px;
-  background: var(--header-bg);
+  background: var(--nav-bg);
   padding-left: calc(var(--header-gutter) + var(--safe-left));
   padding-right: calc(var(--header-gutter) + var(--safe-right));
 }
@@ -67,7 +67,7 @@
   padding-left: calc(var(--content-gutter) + var(--safe-left));
   padding-right: calc(var(--content-gutter) + var(--safe-right));
   padding-bottom: calc(var(--content-gutter) + var(--nav-height) + var(--safe-bottom));
-  background: #fff;
+  background: var(--page-bg);
 }
 .app-bottom-nav {
   position: fixed;
@@ -76,7 +76,7 @@
   box-sizing: border-box;
   height: calc(var(--nav-height) + var(--safe-bottom));
   padding: 0 var(--safe-right) var(--safe-bottom) var(--safe-left);
-  background: var(--header-bg);
+  background: var(--nav-bg);
   box-shadow: inset 0 1px rgba(255, 255, 255, 0.1);
   z-index: 90;
 }
@@ -142,6 +142,9 @@
   align-items: center;
   padding: var(--safe-area);
   background: #f0f2f5;
+}
+.standalone .auth-page {
+  background: var(--page-bg);
 }
 
 /* Ant Design mounts messages and dialogs outside the page layout. */
@@ -242,7 +245,7 @@ body .ant-message {
 }
 
 .ant-table-wrapper.library-table .ant-table-thead > tr > th {
-  background: #fff;
+  background: var(--page-bg);
 }
 
 .detail-page {
@@ -262,7 +265,7 @@ body .ant-message {
   z-index: 10;
   margin: calc(-1 * var(--content-gutter)) calc(-1 * var(--content-gutter)) 0;
   padding: var(--content-gutter);
-  background: #fff;
+  background: var(--page-bg);
   border-bottom: 1px solid #f0f0f0;
 }
 .app-layout.mobile .detail-actions .ant-btn:not(.ant-btn-icon-only) {
