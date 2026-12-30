@@ -129,7 +129,6 @@ export default function MangaListPage() {
 
       {viewMode === 'list' ? (
         <Table
-          className="library-table"
           rowKey="uuid"
           dataSource={data}
           columns={columns}

@@ -133,7 +133,6 @@ export default function TagListPage() {
       </div>
 
       <Table
-        className="library-table"
         rowKey="uuid"
         dataSource={data}
         columns={columns}

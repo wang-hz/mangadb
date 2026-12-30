@@ -244,7 +244,7 @@ body .ant-message {
   margin-inline: 3px;
 }
 
-.ant-table-wrapper.library-table .ant-table-thead > tr > th {
+.app-layout .ant-table-wrapper .ant-table-thead > tr > :is(th, td) {
   background: var(--page-bg);
 }
 

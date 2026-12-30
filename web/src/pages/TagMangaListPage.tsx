@@ -10,6 +10,7 @@ import DetailActions from '../components/DetailActions'
 import FavoriteButton from '../components/FavoriteButton'
 import MangaGrid from '../components/MangaGrid'
 import SortControl, { getListSort } from '../components/SortControl'
+import { useCompactLayout } from '../hooks/useCompactLayout'
 import { useListPagination } from '../hooks/useListPagination'
 import { usePageSize } from '../hooks/usePageSize'
 import { usePagedData } from '../hooks/usePagedData'
@@ -27,6 +28,7 @@ export default function TagMangaListPage() {
   const { t } = useTranslation()
   const backTo: string = (location.state as { from?: string } | null)?.from ?? '/tags'
   const [searchParams, setSearchParams] = useSearchParams()
+  const compact = useCompactLayout()
   const screens = useBreakpoint()
   const isMobile = screens.md === false
 
@@ -168,6 +170,7 @@ export default function TagMangaListPage() {
   const pagination = useListPagination(page, pageSize, total, handlePageChange)
 
   const from = location.pathname + location.search
+  const favorite = tag && tag.uuid === uuid && <FavoriteButton kind="tag" uuid={tag.uuid} showLabel={!compact} />
 
   return (
     <div className="detail-page">
@@ -182,7 +185,7 @@ export default function TagMangaListPage() {
         onCancel={() => setEditing(false)}
         onSave={handleSave}
       >
-        {tag && tag.uuid === uuid && <FavoriteButton kind="tag" uuid={tag.uuid} showLabel={!isMobile} />}
+        {!compact && favorite}
       </DetailActions>
 
       <Form form={form} disabled={saving || deleting}>
@@ -231,22 +234,25 @@ export default function TagMangaListPage() {
       )}
 
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
-        <Input
-          prefix={<SearchOutlined />}
-          placeholder={t('manga.searchPlaceholder')}
-          value={searchInput}
-          onChange={e => {
-            setSearchInput(e.target.value)
-            if (!e.target.value) setSearchParams(prev => { prev.delete('search'); prev.set('page', '1'); return prev }, { replace: true })
-          }}
-          onPressEnter={() => setSearchParams(prev => {
-            if (searchInput) prev.set('search', searchInput); else prev.delete('search')
-            prev.set('page', '1')
-            return prev
-          }, { replace: true })}
-          allowClear
-          style={{ width: isMobile ? '100%' : 360 }}
-        />
+        <div style={{ display: 'flex', gap: 8, width: compact ? '100%' : 360 }}>
+          <Input
+            prefix={<SearchOutlined />}
+            placeholder={t('manga.searchPlaceholder')}
+            value={searchInput}
+            onChange={e => {
+              setSearchInput(e.target.value)
+              if (!e.target.value) setSearchParams(prev => { prev.delete('search'); prev.set('page', '1'); return prev }, { replace: true })
+            }}
+            onPressEnter={() => setSearchParams(prev => {
+              if (searchInput) prev.set('search', searchInput); else prev.delete('search')
+              prev.set('page', '1')
+              return prev
+            }, { replace: true })}
+            allowClear
+            style={{ flex: 1, minWidth: 0 }}
+          />
+          {compact && favorite}
+        </div>
         <SortControl list="manga" />
         <Segmented
           value={viewMode}
@@ -300,7 +306,6 @@ export default function TagMangaListPage() {
 
       {viewMode === 'list' ? (
         <Table
-          className="library-table"
           rowKey="uuid"
           dataSource={data}
           columns={columns}
