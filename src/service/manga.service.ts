@@ -172,14 +172,30 @@ export class MangaService {
     ], transactionOptions);
   }
 
-  async updateManga(uuid: string, fullname?: string, displayTitle?: string, originalTitle?: string, cover?: number | null, publishDate?: string | null) {
+  async updateManga(uuid: string, changes: {
+    fullname?: string;
+    displayTitle?: string;
+    originalTitle?: string;
+    cover?: number | null;
+    publishDate?: string | null;
+    tagChanges?: { add: string[]; remove: string[] };
+  }) {
+    const { publishDate, tagChanges, ...fields } = changes;
     return prisma.manga.update({
       where: { uuid },
       data: {
-        fullname, displayTitle, originalTitle,
-        ...(cover !== undefined ? { cover } : {}),
+        ...fields,
         ...(publishDate !== undefined ? { publishDate: publishDate ? new Date(publishDate) : null } : {}),
+        // Apply only the edited links, in the same transaction as the metadata.
+        mangaTags: tagChanges && {
+          deleteMany: { tagUuid: { in: tagChanges.remove } },
+          createMany: {
+            data: tagChanges.add.map(tagUuid => ({ tagUuid })),
+            skipDuplicates: true,
+          },
+        },
       },
+      include: { mangaTags: mangaSelect.mangaTags },
     });
   }
 

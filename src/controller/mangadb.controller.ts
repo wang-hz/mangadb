@@ -10,6 +10,10 @@ const updateMangaSchema = z.object({
   displayTitle: z.string().optional(),
   originalTitle: z.string().optional(),
   cover: z.number().int().nonnegative().optional(),
+  tagChanges: z.object({
+    add: z.array(z.string().uuid()),
+    remove: z.array(z.string().uuid()),
+  }).optional(),
   publishDate: z.string().nullable().optional(),
 });
 
@@ -71,8 +75,7 @@ export class MangadbController {
   async updateManga(req: Request, res: Response) {
     const parsed = updateMangaSchema.safeParse(req.body);
     if (!parsed.success) { res.status(400).json({ error: parsed.error.flatten() }); return; }
-    const { fullname, displayTitle, originalTitle, cover, publishDate } = parsed.data;
-    const manga = await mangaService.updateManga(req.params.uuid, fullname, displayTitle, originalTitle, cover, publishDate);
+    const manga = await mangaService.updateManga(req.params.uuid, parsed.data);
     res.status(201).json(manga);
   }
 
