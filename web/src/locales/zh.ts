@@ -199,6 +199,8 @@ const zh = {
 
   'tag.name': '标签名称',
   'tag.type': '标签类型',
+  'tag.mangaCount': '数量',
+  'tag.updateAt': '修改时间',
   'tag.searchPlaceholder': '搜索标签名称，按回车搜索',
   'tag.allTypes': '全部类型',
   'tag.create': '新建标签',

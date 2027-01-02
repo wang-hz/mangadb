@@ -33,6 +33,10 @@ export interface Tag {
   }
 }
 
+export interface TagListItem extends Tag {
+  mangaCount: number
+}
+
 export interface TagType {
   uuid: string
   name: string

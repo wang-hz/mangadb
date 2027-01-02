@@ -199,6 +199,8 @@ const ja = {
 
   'tag.name': 'タグ名',
   'tag.type': 'タグタイプ',
+  'tag.mangaCount': '件数',
+  'tag.updateAt': '更新日時',
   'tag.searchPlaceholder': 'タグ名で検索（Enterで確定）',
   'tag.allTypes': 'すべてのタイプ',
   'tag.create': 'タグを作成',

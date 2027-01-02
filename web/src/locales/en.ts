@@ -199,6 +199,8 @@ const en = {
 
   'tag.name': 'Tag Name',
   'tag.type': 'Tag Type',
+  'tag.mangaCount': 'Count',
+  'tag.updateAt': 'Modified At',
   'tag.searchPlaceholder': 'Search by tag name, press Enter',
   'tag.allTypes': 'All Types',
   'tag.create': 'New Tag',

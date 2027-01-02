@@ -1,4 +1,4 @@
-import type { Manga, PageResult, Tag, TagType } from '../types'
+import type { Manga, PageResult, Tag, TagListItem, TagType } from '../types'
 import { request, requestForUser } from './request'
 
 const BASE = '/api/mangadb'
@@ -88,7 +88,7 @@ export const api = {
       ...(params.tagTypeName ? { tagTypeName: params.tagTypeName } : {}),
       ...(params.favoriteOnly ? { favoriteOnly: 'true' } : {}),
     })
-    return getCatalogPage<Tag>(`${BASE}/tags?${q}`, params.favoriteOnly, userUuid)
+    return getCatalogPage<TagListItem>(`${BASE}/tags?${q}`, params.favoriteOnly, userUuid)
   },
 
   createTag(name: string, type: string) {

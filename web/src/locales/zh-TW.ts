@@ -199,6 +199,8 @@ const zhTW = {
 
   'tag.name': '標籤名稱',
   'tag.type': '標籤類型',
+  'tag.mangaCount': '數量',
+  'tag.updateAt': '修改時間',
   'tag.searchPlaceholder': '搜尋標籤名稱，按 Enter 搜尋',
   'tag.allTypes': '全部類型',
   'tag.create': '新建標籤',

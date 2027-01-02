@@ -4,14 +4,22 @@ import { useTranslation } from 'react-i18next'
 import { useSearchParams } from 'react-router-dom'
 
 const fields = {
-  manga: ['updateAt', 'createAt', 'publishDate'],
-  tag: ['updateAt', 'createAt'],
+  manga: [
+    ['updateAt', 'common.updateAt'],
+    ['createAt', 'common.createAt'],
+    ['publishDate', 'manga.publishDate'],
+  ],
+  tag: [
+    ['updateAt', 'tag.updateAt'],
+    ['createAt', 'common.createAt'],
+    ['mangaCount', 'tag.mangaCount'],
+  ],
 } as const
 
 type List = keyof typeof fields
 
 export function getListSort(list: List, value: string | null) {
-  for (const sortBy of fields[list]) {
+  for (const [sortBy] of fields[list]) {
     for (const sortOrder of ['desc', 'asc'] as const) {
       if (value === `${sortBy}-${sortOrder}`) return { sortBy, sortOrder }
     }
@@ -40,9 +48,7 @@ export default function SortControl({ list }: { list: List }) {
         aria-label={t('sort.field')}
         value={sortBy}
         onChange={field => changeSort(field, sortOrder)}
-        options={fields[list].map(value => ({
-          value, label: t(value === 'publishDate' ? 'manga.publishDate' : `common.${value}`),
-        }))}
+        options={fields[list].map(([value, label]) => ({ value, label: t(label) }))}
       />
       <Button
         aria-label={t(ascending ? 'sort.asc' : 'sort.desc')}

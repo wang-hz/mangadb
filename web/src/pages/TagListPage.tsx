@@ -12,7 +12,7 @@ import SortControl, { getListSort } from '../components/SortControl'
 import { useListPagination } from '../hooks/useListPagination'
 import { usePageSize } from '../hooks/usePageSize'
 import { usePagedData } from '../hooks/usePagedData'
-import type { Tag as TagData, TagType } from '../types'
+import type { TagListItem, TagType } from '../types'
 import { formatDateTime } from '../utils/date'
 import { getRole } from '../utils/token'
 
@@ -72,11 +72,11 @@ export default function TagListPage() {
     }
   }
 
-  const columns: TableColumnsType<TagData> = useMemo(() => [
+  const columns: TableColumnsType<TagListItem> = useMemo(() => [
     {
       title: t('tag.name'),
       dataIndex: 'name',
-      render: (text: string, record: TagData) => (
+      render: (text: string, record: TagListItem) => (
         <Link
           to={`/tags/${record.uuid}/mangas?name=${encodeURIComponent(record.name)}`}
           state={{ from: location.pathname + location.search }}
@@ -87,10 +87,11 @@ export default function TagListPage() {
       ),
     },
     { key: 'favorite', width: 56, render: (_, record) => <FavoriteButton kind="tag" uuid={record.uuid} /> },
-    { title: t('tag.type'), render: (_, record) => <Tag color="geekblue">{record.tagType.name}</Tag>, width: isMobile ? 116 : 160 },
+    { title: t('tag.type'), render: (_, record) => <Tag color="geekblue">{record.tagType.name}</Tag>, width: screens.lg ? 160 : 96 },
+    { title: t('tag.mangaCount'), dataIndex: 'mangaCount', align: 'center', width: screens.lg ? 96 : 64 },
     { title: t('common.createAt'), responsive: ['md'], dataIndex: 'createAt', width: 180, render: (v: string) => formatDateTime(v) },
-    { title: t('common.updateAt'), responsive: ['md'], dataIndex: 'updateAt', width: 180, render: (v: string) => formatDateTime(v) },
-  ], [t, isMobile, location.pathname, location.search])
+    { title: t('tag.updateAt'), responsive: ['md'], dataIndex: 'updateAt', width: 180, render: (v: string) => formatDateTime(v) },
+  ], [t, screens.lg, location.pathname, location.search])
 
   const pagination = useListPagination(page, pageSize, total, handlePageChange)
 
