@@ -55,7 +55,7 @@ export const mangaListQuerySchema = z.object({
 export const tagListQuerySchema = z.object({
   ...basePaginationShape,
   search: z.string().optional(),
-  sortBy: z.enum(['createAt', 'updateAt']).default('createAt'),
+  sortBy: z.enum(['createAt', 'updateAt', 'mangaCount']).default('createAt'),
   sortOrder: sortOrderSchema,
   tagTypeName: z.string().optional(),
   favoriteOnly: favoriteOnlySchema,

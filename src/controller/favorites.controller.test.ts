@@ -113,7 +113,15 @@ it('syncs manga and tag favorites across sessions, isolates accounts and filters
     const tagPage = await (await fetch(tagList, { headers: secondDevice })).json();
     assert.equal(tagPage.total, 1);
     assert.deepEqual(tagPage.items.map(({ uuid }: { uuid: string }) => uuid), [tagUuid]);
+    assert.equal(tagPage.items[0].mangaCount, 1);
     assert.deepEqual((await (await fetch(`${tagList}&page=2`, { headers: secondDevice })).json()).items, []);
+
+    const byCount = `${base}/tags?search=${marker}&sortBy=mangaCount&limit=1`;
+    const mostUsed = await (await fetch(`${byCount}&sortOrder=desc`, { headers: secondDevice })).json();
+    const leastUsed = await (await fetch(`${byCount}&sortOrder=asc`, { headers: secondDevice })).json();
+    assert.equal(mostUsed.items[0].uuid, tagUuid);
+    assert.equal(leastUsed.items[0].uuid, otherTagUuid);
+    assert.equal(leastUsed.items[0].mangaCount, 0);
 
     const removed = { ...manga, favorite: false, updatedAt: new Date(now).toISOString(), operationId: randomUUID() };
     const low = { ...tag, operationId: '00000000-0000-4000-8000-000000000001' };

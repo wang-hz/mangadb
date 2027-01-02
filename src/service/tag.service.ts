@@ -34,7 +34,7 @@ function buildOrderBy(
   sortOrder: SortOrder,
 ): Prisma.TagOrderByWithRelationInput[] {
   return [
-    { [sortBy]: sortOrder },
+    sortBy === 'mangaCount' ? { mangaTags: { _count: sortOrder } } : { [sortBy]: sortOrder },
     { pid: sortOrder },
   ];
 }
@@ -76,9 +76,9 @@ export class TagService {
       ...(favoriteUserUuid ? { favorites: { some: { userUuid: favoriteUserUuid, favorite: true } } } : {}),
     };
     const orderBy = buildOrderBy(sortBy, sortOrder);
-    return prisma.$transaction([
+    const [tags, total] = await prisma.$transaction([
       prisma.tag.findMany({
-        select: tagSelect,
+        select: { ...tagSelect, _count: { select: { mangaTags: true } } },
         where,
         orderBy,
         skip: page * limit,
@@ -86,6 +86,7 @@ export class TagService {
       }),
       prisma.tag.count({ where }),
     ], favoriteUserUuid ? { isolationLevel: 'RepeatableRead' } : undefined);
+    return [tags.map(({ _count, ...tag }) => ({ ...tag, mangaCount: _count.mangaTags })), total] as const;
   }
 
   async createTag(name: string, tagTypeUuid: string) {
